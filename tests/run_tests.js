@@ -338,8 +338,8 @@ async function main() {
     assert.strictEqual(name, '电子文件移交清单');
     assert.ok(HTML.includes('<title>' + name + '</title>'), '标题未同步');
     assert.ok(HTML.includes('<h1>' + name + '</h1>'), '主抬头未同步');
-    assert.ok(HTML.includes('Copyright © 2026 ' + name), '顶部版权声明缺失');
-    assert.ok(HTML.includes(name + ' v' + v + ' · © 2026 · 纸质签字版为正本'), '页脚版本/版权缺失');
+    assert.ok(HTML.includes('Copyright © 2026 数炼师老普. 保留所有权利。'), '顶部版权声明缺失');
+    assert.ok(HTML.includes(name + ' v' + v + ' · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权缺失');
     assert.ok(HTML.includes('逐件 SHA-256 指纹 · 整体核对号 · 双方签收'), '抬头副标缺失');
     const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
     assert.strictEqual(sample.tool_version, v, '示例凭证版本未同步');
