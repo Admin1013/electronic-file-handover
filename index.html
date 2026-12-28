@@ -110,7 +110,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   <div class="card">
     <h2>移交信息</h2>
     <div class="grid">
-      <div><label for="gNo">移交编号</label><input id="gNo" type="text" placeholder="如 TR-20261228-001"></div>
+      <div><label for="gNo">移交编号</label><input id="gNo" type="text" placeholder="如 TR-20261228-1646-3F2A"></div>
       <div><label for="gDate">移交日期</label><input id="gDate" type="date"></div>
       <div><label for="gFrom">交件人</label><input id="gFrom" type="text" placeholder="姓名 / 单位"></div>
       <div><label for="gTo">接收人</label><input id="gTo" type="text" placeholder="姓名 / 单位"></div>
@@ -318,8 +318,11 @@ function todayStr(){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 function autoNo(){
-  const d = todayStr().replaceAll('-','');
-  return 'TR-' + d + '-001';
+  const d = new Date();
+  const date = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('');
+  const hhmm = String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+  const tag = Math.floor(Math.random() * 0x10000).toString(16).toUpperCase().padStart(4,'0');
+  return 'TR-' + date + '-' + hhmm + '-' + tag;
 }
 function stripFirst(path){
   const p = String(path).replace(/\\/g,'/');

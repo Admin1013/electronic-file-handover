@@ -247,6 +247,18 @@ async function main() {
     assert.ok(!/<script[^>]+src=/i.test(HTML), '不应引用外部脚本');
   });
 
+  /* T15 自动移交编号格式与随机后缀 */
+  test('T15 自动移交编号：TR-YYYYMMDD-HHMM-XXXX 且后缀随机不重号', () => {
+    const re = /^TR-\d{8}-\d{4}-[0-9A-F]{4}$/;
+    const tags = new Set();
+    for (let i = 0; i < 20; i++) {
+      const no = get('autoNo()');
+      assert.ok(re.test(no), 'autoNo 格式不符: ' + no);
+      tags.add(no.slice(-4));
+    }
+    assert.ok(tags.size >= 15, '随机后缀重复率过高: ' + tags.size + '/20');
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n通用移交清单 · 测试报告');
