@@ -306,6 +306,8 @@ async function main() {
   test('T20 生成页/核验页选文件夹保留顶层目录，前缀去除幂等', () => {
     assert.ok(HTML.includes('addGenFiles(e.target.files, false)'), '生成页选文件夹不应自动去顶层');
     assert.ok(HTML.includes('addVerifyFiles(e.target.files, false)'), '核验页选文件夹不应自动去顶层');
+    const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
+    assert.ok(sample.files.every(r => r.rel_path.startsWith('演示批次/')), '示例凭证应保留顶层目录名');
     ctx.genRows = [{rel_path: '演示批次/目录A/资料_01.txt', sha256: 'a'.repeat(64), size: 10, mtime: '', flag: ''}];
     $('gPrefix').value = '演示批次';
     $('btnAlignG').onclick();
