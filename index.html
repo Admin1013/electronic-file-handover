@@ -142,9 +142,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <div class="stat"><div class="k">证据级异常</div><div class="v" id="sFlag">0 件</div></div>
       <div class="stat"><div class="k">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
     </div>
-    <div class="checksum" id="checksumBox">整体核对号：计算中或尚未添加文件</div>
+    <div class="checksum" id="checksumBox">整体核对号：<span id="ckText">计算中或尚未添加文件</span></div>
     <div class="row noprint">
-      <button class="btn" id="btnCopyChecksum" type="button">复制核对号</button>
       <button class="btn" id="btnExportJson" type="button">导出凭证 JSON</button>
       <button class="btn" id="btnExportCsv" type="button">导出明细 CSV</button>
       <button class="btn primary" id="btnPrintGen" type="button">打印 / 存为 PDF</button>
@@ -362,7 +361,7 @@ function renderGen(){
   $('sSize').textContent = fmtSize(total);
   $('sFlag').textContent = flags + ' 件';
   $('sChecksum').textContent = ck || '—';
-  $('checksumBox').textContent = ck ? ('整体核对号：' + ck) : '整体核对号：尚未添加文件';
+  $('ckText').textContent = ck || '尚未添加文件';
   $('genBody').innerHTML = sorted.length ? sorted.map((r,i) =>
     '<tr><td>' + (i+1) + '</td><td class="path">' + esc(r.rel_path) + '</td><td>' + fmtSize(r.size) +
     '</td><td>' + esc(fmtTime(r.mtime)) + '</td><td class="mono">' + esc(r.sha256 || '—') + '</td><td>' +
@@ -529,11 +528,6 @@ $('btnStrip').onclick = () => {
   renderGen();
 };
 $('btnClearGen').onclick = () => { genRows = []; $('genStatus').textContent = ''; renderGen(); };
-$('btnCopyChecksum').onclick = () => {
-  const ck = manifestChecksum(genRows);
-  if (!ck) return;
-  navigator.clipboard.writeText(ck).then(() => $('genStatus').textContent = '核对号已复制', () => $('genStatus').textContent = '复制失败，请手工选中复制');
-};
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
 $('btnPrintGen').onclick = () => {

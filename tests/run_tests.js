@@ -125,7 +125,7 @@ async function main() {
     }
     const ck = ctx.manifestChecksum(get('genRows'));
     assert.strictEqual($('sChecksum').textContent, ck);
-    assert.ok($('checksumBox').textContent.includes(ck));
+    assert.strictEqual($('ckText').textContent, ck);
     assert.ok($('genBody').innerHTML.includes('资料_01.txt'));
   });
 
@@ -257,6 +257,13 @@ async function main() {
       tags.add(no.slice(-4));
     }
     assert.ok(tags.size >= 15, '随机后缀重复率过高: ' + tags.size + '/20');
+  });
+
+  /* T16 无剪贴板依赖，核对号可手工选中 */
+  test('T16 已移除复制按钮：无剪贴板 API 依赖，核对号两处显示一致', () => {
+    assert.ok(!HTML.includes('btnCopyChecksum'), '不应保留复制核对号按钮');
+    assert.ok(!HTML.includes('navigator.clipboard'), '不应依赖剪贴板 API');
+    assert.strictEqual($('ckText').textContent, $('sChecksum').textContent);
   });
 
   /* 汇总 */
