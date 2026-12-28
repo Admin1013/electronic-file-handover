@@ -212,12 +212,14 @@ async function main() {
     assert.ok($('vResult').innerHTML.includes('核验通过：整体核对号一致，逐件字节未变'));
   });
 
-  /* T12 篡改演示数据：无纸校验检出 */
-  await testAsync('T12 篡改演示数据 examples/demo_pack_tampered 检出「内容不符」', async () => {
+  /* T12 篡改检出：内存改一字，不额外占用演示数据包 */
+  await testAsync('T12 篡改检出：改一字即报「内容不符」，仅保留一份演示数据', async () => {
+    assert.ok(!fs.existsSync(path.join(ROOT, 'examples', 'demo_pack_tampered')), '不应保留第二份演示数据包');
     $('btnClearVerify').onclick();
     const files = ['演示批次/目录A/资料_01.txt', '演示批次/目录A/资料_02.txt', '演示批次/目录B/资料_03.txt']
       .map(rel => {
-        const bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack_tampered', rel.replace(/\//g, path.sep)));
+        let bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack', rel.replace(/\//g, path.sep)));
+        if (rel.endsWith('资料_02.txt')) bytes = Buffer.concat([bytes, Buffer.from('（已篡改）', 'utf8')]);
         return {
           name: rel.split('/').pop(), webkitRelativePath: rel, size: bytes.length, lastModified: Date.parse('2026-12-28T09:00:00.000Z'),
           slice(off, end) { const sub = bytes.subarray(off, end); return { arrayBuffer: async () => sub.buffer.slice(sub.byteOffset, sub.byteOffset + sub.byteLength) }; }

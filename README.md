@@ -20,10 +20,9 @@
 ## 1 分钟演示（现成虚构数据）
 
 - `examples/sample_voucher.json`：演示凭证
-- `examples/demo_pack/演示批次/`：3 件虚构文件，与凭证一致 → 核验应显示「**核验通过**」
-- `examples/demo_pack_tampered/演示批次/`：其中 1 件被改了一个字 → 核验应显示「**内容不符 1 件**」
+- `examples/demo_pack/演示批次/`：3 件虚构文件，与凭证一致（唯一一套验收数据）→ 核验应显示「**核验通过**」
 
-操作：在「② 核验移交」页载入 `examples/sample_voucher.json`，再选 `examples/demo_pack/演示批次` 文件夹（或篡改版文件夹）即可，无需手工造文件。
+操作：在「② 核验移交」页载入 `examples/sample_voucher.json`，再选 `examples/demo_pack/演示批次` 文件夹即可，无需手工造文件。如需演示篡改检出，临时把其中任一文件改一个字再核验，应显示「**内容不符 1 件**」。
 
 ## 口径与算法
 
@@ -43,8 +42,7 @@
 index.html                   # 全部功能（生成 / 核验 / 打印 / 导出），零外部依赖
 docs/使用说明.md              # 多角色操作、口径与安全边界
 examples/sample_voucher.json # 虚构演示凭证
-examples/demo_pack/          # 与凭证一致的虚构演示文件（核验应通过）
-examples/demo_pack_tampered/ # 篡改版演示文件（核验应报内容不符）
+examples/demo_pack/          # 与凭证一致的虚构演示文件（唯一一套验收数据）
 tests/run_tests.js           # 零依赖自动化测试（Node 18+）
 ```
 
