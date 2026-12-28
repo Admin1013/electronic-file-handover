@@ -73,19 +73,25 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   .sig table{display:block} .sig tr{display:block;margin-bottom:8px}
   .sig th,.sig td{display:inline-block;width:auto}
 }
+@page{margin:10mm}
 @media print{
-  body{background:#fff;font-size:11px}
+  body{background:#fff;font-size:10.5px}
   .wrap{max-width:none;padding:0}
-  header{padding:0 0 6px;border:none;margin-bottom:6px}
+  header{padding:0 0 5px;border:none;margin-bottom:6px}
   .notice,.tabs,.noprint,.drop,.progress{display:none!important}
   .card{border:none;padding:0;margin:0 0 8px}
   .card h2{font-size:13px;border-left:none;padding-left:0;margin-bottom:4px}
   .onlyprint{display:block}
-  h1{font-size:17px} table{font-size:10px}
-  th,td{padding:3px 4px;border:1px solid #555}
-  .sig{border:1px solid #333;margin-top:12px;break-inside:avoid}
-  #verify{page-break-before:always}
+  h1{font-size:16px} table{font-size:9.5px}
+  th,td{padding:2px 3px;border:1px solid #555}
+  td.mono{font-size:9px}
+  .stats,.checksum,.result,.sig{break-inside:avoid}
+  .sig{border:1px solid #333;margin-top:10px}
+  .tablewrap{overflow:visible}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
   td.path{max-width:none}
+  footer{margin-top:8px;break-inside:avoid}
 }
 </style>
 </head>

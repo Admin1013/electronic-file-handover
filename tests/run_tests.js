@@ -276,6 +276,14 @@ async function main() {
     assert.ok($('genStatus').textContent.includes('凭证已生成'));
   });
 
+  /* T18 打印排版：无强制前置分页、页边距与跨页表头 */
+  test('T18 打印排版：无强制空白首页，跨页表头重复', () => {
+    assert.ok(!HTML.includes('page-break-before'), '不应强制前置分页导致空白首页');
+    assert.ok(HTML.includes('@page{margin:10mm}'), '应设定打印页边距');
+    assert.ok(HTML.includes('thead{display:table-header-group}'), '跨页应重复表头');
+    assert.ok(HTML.includes('tr{break-inside:avoid}'), '表格行不应被拆断');
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n通用移交清单 · 测试报告');
