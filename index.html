@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通用移交清单 · 生成与核验</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1a2330; --muted:#5b6675;
+  --line:#d8dee6; --accent:#1d5fa8; --accent-soft:#eaf2fb;
+  --ok:#147a4b; --ok-soft:#e7f6ee; --bad:#b42318; --bad-soft:#fdeceb;
+  --warn:#9a6700; --warn-soft:#fff6e0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Microsoft YaHei",system-ui,-apple-system,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
+header{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.notice{margin-top:12px;padding:9px 12px;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:4px;font-size:12.5px;color:#204a76}
+.tabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 16px;border-radius:6px;cursor:pointer;font-size:14px}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:16px;border-left:3px solid var(--accent);padding-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 14px}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+input[type=text],input[type=date],textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical;font-family:Consolas,monospace;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9;color:#fff}
+.btn.danger{color:var(--bad);border-color:#f0c4c0}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.drop{border:2px dashed #b9c6d6;border-radius:8px;padding:18px;text-align:center;color:var(--muted);background:#fafcff;transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{color:var(--ink)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:8px 11px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:15px;font-weight:600;word-break:break-all}
+.checksum{font-family:Consolas,monospace;font-size:12px;word-break:break-all;background:#f3f6fa;border:1px solid var(--line);border-radius:5px;padding:8px 10px;margin-top:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border-bottom:1px solid #e6ebf1;padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#f3f6fa;color:var(--muted);font-weight:600;white-space:nowrap}
+td.mono{font-family:Consolas,monospace;font-size:11.5px;word-break:break-all}
+td.path{max-width:340px;word-break:break-all}
+.tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11.5px;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.progress{height:5px;background:#e6ebf1;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.sig{margin-top:16px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:#fcfdff}
+.sig h3{margin:0 0 10px;font-size:14px}
+.sig table{border:none} .sig th,.sig td{border:none;padding:8px 6px;background:none}
+.sig .line{border-bottom:1px solid #333;height:18px}
+.meta{font-size:12.5px;color:var(--muted)}
+.result{margin-top:12px;padding:12px 14px;border-radius:6px;border:1px solid var(--line)}
+.result.ok{background:var(--ok-soft);border-color:#bfe5d2;color:var(--ok)}
+.result.bad{background:var(--bad-soft);border-color:#f3c9c5;color:var(--bad)}
+.result b{font-size:15px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+.onlyprint{display:none}
+@media(max-width:640px){
+  .wrap{padding:10px 8px 40px} header,.card{padding:13px 12px}
+  h1{font-size:19px} .grid{grid-template-columns:1fr}
+  .sig table{display:block} .sig tr{display:block;margin-bottom:8px}
+  .sig th,.sig td{display:inline-block;width:auto}
+}
+@media print{
+  body{background:#fff;font-size:11px}
+  .wrap{max-width:none;padding:0}
+  header{padding:0 0 6px;border:none;margin-bottom:6px}
+  .notice,.tabs,.noprint,.drop,.progress{display:none!important}
+  .card{border:none;padding:0;margin:0 0 8px}
+  .card h2{font-size:13px;border-left:none;padding-left:0;margin-bottom:4px}
+  .onlyprint{display:block}
+  h1{font-size:17px} table{font-size:10px}
+  th,td{padding:3px 4px;border:1px solid #555}
+  .sig{border:1px solid #333;margin-top:12px;break-inside:avoid}
+  #verify{page-break-before:always}
+  td.path{max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>通用移交清单</h1>
+  <p class="sub">生成责任凭证 · 逐件核对指纹 · 双方签字留存（电脑 / 手机浏览器均可，离线可用）</p>
+  <div class="notice">
+    <b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。
+    导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tabGen" type="button">① 生成移交清单（交件方）</button>
+    <button class="tab" id="tabVerify" type="button">② 核验移交（接收方）</button>
+    <button class="btn" id="btnDemo" type="button" style="margin-left:auto">载入虚构演示样例</button>
+  </div>
+</header>
+
+<!-- ============ 生成模式 ============ -->
+<div id="gen">
+  <div class="card">
+    <h2>移交信息</h2>
+    <div class="grid">
+      <div><label for="gNo">移交编号</label><input id="gNo" type="text" placeholder="如 TR-20261228-001"></div>
+      <div><label for="gDate">移交日期</label><input id="gDate" type="date"></div>
+      <div><label for="gFrom">交件人</label><input id="gFrom" type="text" placeholder="姓名 / 单位"></div>
+      <div><label for="gTo">接收人</label><input id="gTo" type="text" placeholder="姓名 / 单位"></div>
+      <div><label for="gBatch">批次 / 目录说明</label><input id="gBatch" type="text" placeholder="可选，如某批次资料"></div>
+    </div>
+    <div style="margin-top:10px"><label for="gNote">备注（可选）</label><input id="gNote" type="text" placeholder="如交接地点、封存方式、异常说明"></div>
+  </div>
+
+  <div class="card">
+    <h2>待移交文件</h2>
+    <div class="drop noprint" id="dropGen">
+      <b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br>
+      <span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>
+    </div>
+    <div class="row noprint">
+      <input id="fGen" type="file" multiple class="hidden">
+      <input id="dGen" type="file" webkitdirectory multiple class="hidden">
+      <button class="btn primary" id="btnPickFiles" type="button">选择文件</button>
+      <button class="btn" id="btnPickDir" type="button">选择文件夹</button>
+      <button class="btn" id="btnStrip" type="button">去掉首层目录</button>
+      <button class="btn danger" id="btnClearGen" type="button">清空清单</button>
+      <span class="hint" id="genStatus" style="margin:0"></span>
+    </div>
+    <div class="progress" id="barGen"><i></i></div>
+
+    <div class="stats" id="genStats">
+      <div class="stat"><div class="k">文件数</div><div class="v" id="sCount">0</div></div>
+      <div class="stat"><div class="k">总大小</div><div class="v" id="sSize">0 B</div></div>
+      <div class="stat"><div class="k">证据级异常</div><div class="v" id="sFlag">0 件</div></div>
+      <div class="stat"><div class="k">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
+    </div>
+    <div class="checksum" id="checksumBox">整体核对号：计算中或尚未添加文件</div>
+    <div class="row noprint">
+      <button class="btn" id="btnCopyChecksum" type="button">复制核对号</button>
+      <button class="btn" id="btnExportJson" type="button">导出凭证 JSON</button>
+      <button class="btn" id="btnExportCsv" type="button">导出明细 CSV</button>
+      <button class="btn primary" id="btnPrintGen" type="button">打印 / 存为 PDF</button>
+    </div>
+
+    <div class="tablewrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>序</th><th>相对路径</th><th>大小</th><th>修改时间</th><th>SHA-256 指纹</th><th>标注</th><th class="noprint">操作</th></tr></thead>
+        <tbody id="genBody"><tr><td colspan="7" class="meta">尚未添加文件</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="sig">
+      <h3>签收栏（纸质签字版为正本，电子件为存档快照）</h3>
+      <table>
+        <tr><th style="width:120px">交件人签字</th><td class="line" style="width:28%"></td><th style="width:120px">接收人签字</th><td class="line" style="width:28%"></td><th style="width:90px">签收日期</th><td class="line"></td></tr>
+      </table>
+    </div>
+    <div class="onlyprint" id="printMeta" style="margin-top:8px;color:#555"></div>
+  </div>
+</div>
+
+<!-- ============ 核验模式 ============ -->
+<div id="verify" class="hidden">
+  <div class="card">
+    <h2>载入交件方凭证</h2>
+    <div class="row noprint">
+      <input id="fVoucher" type="file" accept=".json,application/json" class="hidden">
+      <button class="btn primary" id="btnPickVoucher" type="button">选择凭证 JSON</button>
+      <span class="hint" id="vStatus" style="margin:0">也可直接把凭证 JSON 粘贴到下方文本框后点「解析凭证」</span>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <textarea id="vPaste" placeholder='粘贴凭证 JSON 内容，例如 {"schema_version":"1.0","transfer_no":"...","checksum":"...","files":[...]}'></textarea>
+    </div>
+    <div class="row noprint"><button class="btn" id="btnParseVoucher" type="button">解析凭证</button></div>
+    <div id="vSummary" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>选择本地文件核验</h2>
+    <div class="drop noprint" id="dropVerify"><b>把收到的文件拖到这里</b>，或选择文件 / 文件夹</div>
+    <div class="row noprint">
+      <input id="fVerify" type="file" multiple class="hidden">
+      <input id="dVerify" type="file" webkitdirectory multiple class="hidden">
+      <button class="btn primary" id="btnPickVFiles" type="button">选择文件</button>
+      <button class="btn" id="btnPickVDir" type="button">选择文件夹</button>
+      <button class="btn" id="btnStripV" type="button">去掉首层目录</button>
+      <label style="margin:0 0 0 auto">路径前缀去除：<input id="vPrefix" type="text" style="width:160px" placeholder="可选，如批次名/"></label>
+    </div>
+    <div class="progress" id="barVerify"><i></i></div>
+    <div id="vResult"></div>
+    <div class="tablewrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>相对路径</th><th>结论</th><th>凭证指纹</th><th>本地指纹</th><th>大小</th></tr></thead>
+        <tbody id="vBody"><tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr></tbody>
+      </table>
+    </div>
+    <div class="row noprint" style="margin-top:10px">
+      <button class="btn" id="btnPrintVerify" type="button">打印核验记录</button>
+      <button class="btn danger" id="btnClearVerify" type="button">清空核验结果</button>
+    </div>
+  </div>
+</div>
+
+<footer>纯本地单文件工具 · 无外部依赖 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
+</div>
+
+<script>
+/* ---------------- SHA-256（增量、纯 JS、零依赖） ---------------- */
+const SHA256_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+const rotr = (x,n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+class Sha256 {
+  constructor(){
+    this.h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    this.buf = new Uint8Array(64); this.bufLen = 0; this.total = 0;
+  }
+  update(bytes){
+    this.total += bytes.length;
+    let i = 0;
+    if (this.bufLen){
+      const need = 64 - this.bufLen;
+      const take = Math.min(need, bytes.length);
+      this.buf.set(bytes.subarray(0, take), this.bufLen);
+      this.bufLen += take; i = take;
+      if (this.bufLen === 64){ this._block(this.buf, 0); this.bufLen = 0; }
+    }
+    while (i + 64 <= bytes.length){ this._block(bytes, i); i += 64; }
+    if (i < bytes.length){ this.buf.set(bytes.subarray(i), 0); this.bufLen = bytes.length - i; }
+    return this;
+  }
+  _block(b, off){
+    const w = new Uint32Array(64);
+    for (let i=0;i<16;i++){
+      w[i] = ((b[off+4*i]<<24)|(b[off+4*i+1]<<16)|(b[off+4*i+2]<<8)|b[off+4*i+3]) >>> 0;
+    }
+    for (let i=16;i<64;i++){
+      const s0 = rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);
+      const s1 = rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let [a,b1,c,d,e,f,g,h] = this.h;
+    for (let i=0;i<64;i++){
+      const S1 = rotr(e,6)^rotr(e,11)^rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(a,2)^rotr(a,13)^rotr(a,22);
+      const maj = (a & b1) ^ (a & c) ^ (b1 & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b1; b1=a; a=(t1+t2)>>>0;
+    }
+    this.h[0]=(this.h[0]+a)>>>0; this.h[1]=(this.h[1]+b1)>>>0;
+    this.h[2]=(this.h[2]+c)>>>0; this.h[3]=(this.h[3]+d)>>>0;
+    this.h[4]=(this.h[4]+e)>>>0; this.h[5]=(this.h[5]+f)>>>0;
+    this.h[6]=(this.h[6]+g)>>>0; this.h[7]=(this.h[7]+h)>>>0;
+  }
+  digest(){
+    const bits = this.total * 8;
+    const padLen = (this.bufLen < 56) ? (56 - this.bufLen) : (120 - this.bufLen);
+    const pad = new Uint8Array(padLen + 8);
+    pad[0] = 0x80;
+    const dv = new DataView(pad.buffer);
+    dv.setUint32(padLen, Math.floor(bits / 4294967296), false);
+    dv.setUint32(padLen + 4, bits >>> 0, false);
+    this.update(pad);
+    const out = new Uint8Array(32);
+    for (let i=0;i<8;i++) new DataView(out.buffer).setUint32(4*i, this.h[i], false);
+    return Array.from(out, v => v.toString(16).padStart(2,'0')).join('');
+  }
+}
+function sha256Utf8(str){ return new Sha256().update(new TextEncoder().encode(str)).digest(); }
+function sha256Bytes(bytes){ return new Sha256().update(bytes).digest(); }
+async function sha256File(file){
+  const s = new Sha256(); const CHUNK = 4 * 1024 * 1024;
+  for (let off=0; off < file.size; off += CHUNK){
+    const part = await file.slice(off, Math.min(off + CHUNK, file.size)).arrayBuffer();
+    s.update(new Uint8Array(part));
+  }
+  return s.digest();
+}
+function pathCmp(a,b){ return a < b ? -1 : (a > b ? 1 : 0); }
+function manifestChecksum(rows){
+  const lines = rows.slice().sort((x,y) => pathCmp(x.rel_path, y.rel_path))
+                   .map(r => r.rel_path + '|' + r.sha256);
+  return sha256Utf8(lines.join('\n'));
+}
+/* ---------------- 通用工具函数 ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtSize(n){
+  if (n == null) return '—';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(2) + ' MB';
+}
+function fmtTime(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso) : d.toLocaleString('zh-CN', {hour12:false});
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function autoNo(){
+  const d = todayStr().replaceAll('-','');
+  return 'TR-' + d + '-001';
+}
+function stripFirst(path){
+  const p = String(path).replace(/\\/g,'/');
+  const i = p.indexOf('/');
+  return i < 0 ? p : p.slice(i+1);
+}
+function stripPrefix(path, prefix){
+  const p = String(path).replace(/\\/g,'/');
+  const q = String(prefix || '').replace(/\\/g,'/').replace(/^\/+|\/+$/g,'');
+  if (!q) return p;
+  if (p === q) return p.split('/').pop();
+  if (p.startsWith(q + '/')) return p.slice(q.length + 1);
+  return p;
+}
+function setBar(el, done, total){
+  const b = el.querySelector('i');
+  b.style.width = (total ? Math.round(done/total*100) : 0) + '%';
+  el.style.display = (done < total && total > 0) ? 'block' : 'none';
+}
+function download(name, text, mime){
+  const blob = new Blob([text], {type: mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+/* ---------------- 生成模式 ---------------- */
+let genRows = [];
+let stripGenFirst = false;
+const DEMO_TEXTS = ['虚构演示内容-甲','虚构演示内容-乙','虚构演示内容-丙'];
+function renderGen(){
+  const sorted = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  const total = sorted.reduce((s,r) => s + (r.size || 0), 0);
+  const flags = sorted.filter(r => r.flag).length;
+  const ck = sorted.length ? manifestChecksum(sorted) : '';
+  $('sCount').textContent = sorted.length;
+  $('sSize').textContent = fmtSize(total);
+  $('sFlag').textContent = flags + ' 件';
+  $('sChecksum').textContent = ck || '—';
+  $('checksumBox').textContent = ck ? ('整体核对号：' + ck) : '整体核对号：尚未添加文件';
+  $('genBody').innerHTML = sorted.length ? sorted.map((r,i) =>
+    '<tr><td>' + (i+1) + '</td><td class="path">' + esc(r.rel_path) + '</td><td>' + fmtSize(r.size) +
+    '</td><td>' + esc(fmtTime(r.mtime)) + '</td><td class="mono">' + esc(r.sha256 || '—') + '</td><td>' +
+    (r.flag ? '<span class="tag warn">' + esc(r.flag) + '</span>' : '<span class="tag ok">ok</span>') +
+    '</td><td class="noprint"><button class="btn danger" data-del="' + esc(r.rel_path) + '" type="button">移除</button></td></tr>'
+  ).join('') : '<tr><td colspan="7" class="meta">尚未添加文件</td></tr>';
+  $('genBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    genRows = genRows.filter(r => r.rel_path !== b.dataset.del); renderGen();
+  });
+}
+async function addGenFiles(list, dropFirst){
+  const files = Array.from(list || []);
+  if (!files.length) return;
+  const bar = $('barGen');
+  let done = 0;
+  for (const f of files){
+    let rel = f.webkitRelativePath || f.name;
+    if (dropFirst || stripGenFirst) rel = stripFirst(rel);
+    const row = {rel_path: rel, size: f.size, mtime: f.lastModified ? new Date(f.lastModified).toISOString() : '', sha256: '', flag: ''};
+    if (f.size === 0) row.flag = '零字节';
+    try { row.sha256 = await sha256File(f); }
+    catch (e) { row.flag = '读取失败'; }
+    genRows = genRows.filter(r => r.rel_path !== rel);
+    genRows.push(row);
+    done++; setBar(bar, done, files.length);
+  }
+  $('genStatus').textContent = '已添加/更新 ' + done + ' 件';
+  renderGen();
+}
+function collectGenInfo(){
+  return {
+    transfer_no: $('gNo').value.trim() || autoNo(),
+    date: $('gDate').value || todayStr(),
+    from: $('gFrom').value.trim(),
+    to: $('gTo').value.trim(),
+    batch: $('gBatch').value.trim(),
+    note: $('gNote').value.trim()
+  };
+}
+function loadDemo(){
+  $('gNo').value = 'TR-20261228-DEMO';
+  $('gDate').value = '2026-12-28';
+  $('gFrom').value = '示例交件人（虚构）';
+  $('gTo').value = '示例接收人（虚构）';
+  $('gBatch').value = '演示批次（虚构数据）';
+  $('gNote').value = '本清单为虚构演示样例，不含任何真实资料';
+  const demoPaths = ['演示批次/目录A/资料_01.txt','演示批次/目录A/资料_02.txt','演示批次/目录B/资料_03.txt'];
+  genRows = DEMO_TEXTS.map((txt, i) => ({
+    rel_path: demoPaths[i],
+    size: new TextEncoder().encode(txt).length,
+    mtime: '2026-12-28T09:00:00.000Z',
+    sha256: sha256Utf8(txt),
+    flag: ''
+  }));
+  renderGen();
+  switchTab('gen');
+  $('genStatus').textContent = '已载入虚构演示样例（3 件）';
+}
+function exportVoucher(){
+  if (!genRows.length){ alert('请先添加文件'); return; }
+  const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  const data = Object.assign({schema_version: '1.0', checksum: manifestChecksum(rows), file_count: rows.length},
+    collectGenInfo(), {files: rows});
+  const no = data.transfer_no.replace(/[^\w\-]/g,'_');
+  download(no + '_移交凭证.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+}
+function exportCsv(){
+  if (!genRows.length){ alert('请先添加文件'); return; }
+  const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+  const lines = ['序号,相对路径,大小(字节),修改时间,SHA-256,标注'];
+  rows.forEach((r,i) => lines.push([i+1,r.rel_path,r.size,r.mtime,r.sha256,r.flag].map(q).join(',')));
+  download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + '_移交明细.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+/* ---------------- 核验模式 ---------------- */
+let voucher = null, vFiles = [], stripVFirst = false;
+function parseVoucherText(text){
+  let d;
+  try { d = JSON.parse(text); }
+  catch (e) { $('vStatus').textContent = 'JSON 解析失败：' + e.message; return; }
+  if (!d || !Array.isArray(d.files) || !d.checksum){ $('vStatus').textContent = '凭证缺少 files 或 checksum 字段'; return; }
+  const calc = manifestChecksum(d.files);
+  const intact = calc === d.checksum;
+  voucher = d; vFiles = [];
+  $('vStatus').textContent = intact ? '凭证已载入，自校验通过' : '警告：凭证自校验不通过（文件清单与声明核对号不符）';
+  $('vSummary').innerHTML =
+    '<div class="stats">' +
+    '<div class="stat"><div class="k">移交编号</div><div class="v">' + esc(d.transfer_no || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">移交日期</div><div class="v">' + esc(d.date || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">交件 / 接收</div><div class="v">' + esc(d.from || '—') + ' → ' + esc(d.to || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">凭证自校验</div><div class="v">' + (intact ? '<span class="tag ok">通过</span>' : '<span class="tag bad">不通过</span>') + '</div></div>' +
+    '</div><div class="checksum">凭证整体核对号：' + esc(d.checksum) + '</div>';
+  $('vResult').innerHTML = '';
+  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">凭证已载入，请选择要核验的本地文件</td></tr>';
+}
+async function addVerifyFiles(list, dropFirst){
+  if (!voucher){ alert('请先载入交件方凭证'); return; }
+  const files = Array.from(list || []);
+  if (!files.length) return;
+  const prefix = $('vPrefix').value.trim();
+  const bar = $('barVerify');
+  let done = 0;
+  for (const f of files){
+    let rel = f.webkitRelativePath || f.name;
+    if (dropFirst || stripVFirst) rel = stripFirst(rel);
+    rel = stripPrefix(rel, prefix);
+    let sha = '';
+    try { sha = await sha256File(f); } catch (e) {}
+    vFiles = vFiles.filter(r => r.rel_path !== rel);
+    vFiles.push({rel_path: rel, size: f.size, sha256: sha});
+    done++; setBar(bar, done, files.length);
+  }
+  renderVerify();
+}
+function renderVerify(){
+  if (!voucher) return;
+  const byPath = new Map(voucher.files.map(r => [r.rel_path, r]));
+  const local = new Map(vFiles.map(r => [r.rel_path, r]));
+  const paths = Array.from(new Set([...byPath.keys(), ...local.keys()])).sort(pathCmp);
+  let same = 0, diff = 0, missing = 0, extra = 0;
+  const rows = paths.map(p => {
+    const v = byPath.get(p), l = local.get(p);
+    let status, cls, note;
+    if (!l){ status = '本地缺失'; cls = 'bad'; missing++; note = '凭证有，本地未选到'; }
+    else if (!v){ status = '凭证未列'; cls = 'warn'; extra++; note = '本地多出'; }
+    else if (v.sha256 === l.sha256){ status = '一致'; cls = 'ok'; same++; note = '逐字节一致'; }
+    else { status = '内容不符'; cls = 'bad'; diff++; note = '指纹不一致'; }
+    return {p, status, cls, note, vs: v ? v.sha256 : '', ls: l ? l.sha256 : '', size: l ? l.size : (v ? v.size : null)};
+  });
+  const localOnly = vFiles.slice().sort((a,b)=>pathCmp(a.rel_path,b.rel_path));
+  const localCk = localOnly.length ? manifestChecksum(localOnly) : '';
+  const allOk = !!voucher.checksum && localCk === voucher.checksum && diff === 0 && missing === 0 && extra === 0;
+  $('vResult').innerHTML =
+    '<div class="result ' + (allOk ? 'ok' : 'bad') + '">' +
+    '<b>' + (allOk ? '核验通过：整体核对号一致，逐件字节未变' : '核验未通过：存在差异或尚缺文件') + '</b><br>' +
+    '<span class="meta">一致 ' + same + ' 件 · 内容不符 ' + diff + ' 件 · 本地缺失 ' + missing + ' 件 · 凭证未列 ' + extra +
+    ' 件 · 本地计算整体核对号 ' + esc(localCk || '—') + '</span></div>';
+  $('vBody').innerHTML = rows.map(r =>
+    '<tr><td class="path">' + esc(r.p) + '</td><td><span class="tag ' + r.cls + '">' + r.status + '</span></td>' +
+    '<td class="mono">' + esc(r.vs || '—') + '</td><td class="mono">' + esc(r.ls || '—') + '</td><td>' + fmtSize(r.size) + '</td></tr>'
+  ).join('');
+}
+/* ---------------- 模式切换与事件绑定 ---------------- */
+function switchTab(mode){
+  const gen = mode === 'gen';
+  $('gen').classList.toggle('hidden', !gen);
+  $('verify').classList.toggle('hidden', gen);
+  $('tabGen').classList.toggle('active', gen);
+  $('tabVerify').classList.toggle('active', !gen);
+}
+$('tabGen').onclick = () => switchTab('gen');
+$('tabVerify').onclick = () => switchTab('verify');
+$('btnDemo').onclick = loadDemo;
+$('gNo').value = autoNo(); $('gDate').value = todayStr();
+
+$('btnPickFiles').onclick = () => $('fGen').click();
+$('btnPickDir').onclick = () => $('dGen').click();
+$('fGen').onchange = e => { addGenFiles(e.target.files, false); e.target.value = ''; };
+$('dGen').onchange = e => { addGenFiles(e.target.files, true); e.target.value = ''; };
+$('btnStrip').onclick = () => {
+  stripGenFirst = true;
+  genRows = genRows.map(r => Object.assign({}, r, {rel_path: stripFirst(r.rel_path)}));
+  $('btnStrip').disabled = true; $('btnStrip').textContent = '已去首层目录';
+  renderGen();
+};
+$('btnClearGen').onclick = () => { genRows = []; $('genStatus').textContent = ''; renderGen(); };
+$('btnCopyChecksum').onclick = () => {
+  const ck = manifestChecksum(genRows);
+  if (!ck) return;
+  navigator.clipboard.writeText(ck).then(() => $('genStatus').textContent = '核对号已复制', () => $('genStatus').textContent = '复制失败，请手工选中复制');
+};
+$('btnExportJson').onclick = exportVoucher;
+$('btnExportCsv').onclick = exportCsv;
+$('btnPrintGen').onclick = () => {
+  $('printMeta').textContent = '打印时间：' + new Date().toLocaleString('zh-CN', {hour12:false}) + '　|　本清单整体核对号：' + (manifestChecksum(genRows) || '—');
+  window.print();
+};
+function bindDrop(id, cb){
+  const el = $(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); cb(e.dataTransfer.files); });
+}
+bindDrop('dropGen', f => addGenFiles(f, false));
+bindDrop('dropVerify', f => addVerifyFiles(f, false));
+
+$('btnPickVoucher').onclick = () => $('fVoucher').click();
+$('fVoucher').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) parseVoucherText(await f.text());
+  e.target.value = '';
+};
+$('btnParseVoucher').onclick = () => parseVoucherText($('vPaste').value.trim());
+$('btnPickVFiles').onclick = () => $('fVerify').click();
+$('btnPickVDir').onclick = () => $('dVerify').click();
+$('fVerify').onchange = e => { addVerifyFiles(e.target.files, false); e.target.value = ''; };
+$('dVerify').onchange = e => { addVerifyFiles(e.target.files, true); e.target.value = ''; };
+$('btnStripV').onclick = () => {
+  stripVFirst = true;
+  vFiles = vFiles.map(r => Object.assign({}, r, {rel_path: stripFirst(r.rel_path)}));
+  $('btnStripV').disabled = true; $('btnStripV').textContent = '已去首层目录';
+  renderVerify();
+};
+$('btnClearVerify').onclick = () => { vFiles = []; $('vPrefix').value = ''; $('vResult').innerHTML = ''; $('vBody').innerHTML = '<tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr>'; };
+$('btnPrintVerify').onclick = () => { if (voucher) window.print(); else alert('请先载入凭证'); };
+renderGen();
+</script>
+</body>
+</html>

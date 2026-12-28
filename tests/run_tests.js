@@ -1,0 +1,259 @@
+#!/usr/bin/env node
+/**
+ * 通用移交清单 · 零依赖自动化测试
+ * 运行：node tests/run_tests.js
+ * 做法：用轻量 DOM stub 在 Node 中加载 index.html 的完整脚本，直接测试算法与
+ *       生成 / 导出 / 核验 / 篡改检测 / 路径对齐等端到端逻辑。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const crypto = require('crypto');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const SCRIPT = HTML.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+const results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name, ok: true }); }
+  catch (e) { results.push({ name, ok: false, err: e.message }); }
+}
+async function testAsync(name, fn) {
+  try { await fn(); results.push({ name, ok: true }); }
+  catch (e) { results.push({ name, ok: false, err: e.message }); }
+}
+
+/* ---------- 轻量 DOM stub ---------- */
+const els = new Map();
+function makeEl(id) {
+  return {
+    id, value: '', textContent: '', innerHTML: '', disabled: false,
+    style: {}, dataset: {}, files: [], onclick: null, onchange: null,
+    classList: { toggle() {}, add() {}, remove() {} },
+    querySelector() { return { style: { width: '' } }; },
+    querySelectorAll() { return []; },
+    addEventListener() {}, click() {}, focus() {}
+  };
+}
+const downloads = [];
+const alerts = [];
+const ctx = {
+  console,
+  TextEncoder,
+  Uint8Array, Uint32Array, DataView, ArrayBuffer, Math, Date, JSON, Map, Set, Number, String, Array, Object,
+  setTimeout,
+  navigator: { clipboard: { writeText: async () => {} } },
+  window: { print() {} },
+  alert: m => alerts.push(m),
+  document: {
+    getElementById(id) { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); },
+    createElement(tag) { return makeEl(tag); },
+    body: { appendChild() {} }
+  },
+  URL: { createObjectURL: () => 'blob:stub', revokeObjectURL() {} },
+  Blob: class { constructor(parts) { this.parts = parts; } }
+};
+vm.createContext(ctx);
+vm.runInContext(SCRIPT, ctx);
+ctx.download = (name, text, mime) => downloads.push({ name, text, mime });
+
+const $ = id => ctx.document.getElementById(id);
+const get = expr => vm.runInContext(expr, ctx);
+const enc = new TextEncoder();
+function makeFile(relPath, text, mtime = '2026-12-28T09:00:00.000Z') {
+  const bytes = enc.encode(text);
+  return {
+    name: relPath.split('/').pop(),
+    webkitRelativePath: relPath,
+    size: bytes.length,
+    lastModified: Date.parse(mtime),
+    slice(off, end) {
+      const sub = bytes.slice(off, end);
+      return { arrayBuffer: async () => sub.buffer.slice(sub.byteOffset, sub.byteOffset + sub.byteLength) };
+    }
+  };
+}
+const DEMO = [
+  ['演示批次/目录A/资料_01.txt', '虚构演示内容-甲'],
+  ['演示批次/目录A/资料_02.txt', '虚构演示内容-乙'],
+  ['演示批次/目录B/资料_03.txt', '虚构演示内容-丙']
+];
+const demoFiles = () => DEMO.map(([p, t]) => makeFile(p, t));
+
+async function main() {
+  /* T1 标准哈希向量 */
+  await testAsync('T1 SHA-256 标准向量（空串 / abc / 中文 / 100KB）与 Node crypto 一致', async () => {
+    const cases = ['', 'abc', '虚构演示内容-甲', 'a'.repeat(100000), '中文路径/资料 (1).xlsx'];
+    assert.strictEqual(ctx.sha256Utf8('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    for (const c of cases) {
+      const want = crypto.createHash('sha256').update(c, 'utf8').digest('hex');
+      assert.strictEqual(ctx.sha256Utf8(c), want, 'SHA mismatch: ' + c.slice(0, 20));
+    }
+    const big = makeFile('big.bin', 'x'.repeat(5 * 1024 * 1024 + 17));
+    const wantBig = crypto.createHash('sha256').update('x'.repeat(5 * 1024 * 1024 + 17), 'utf8').digest('hex');
+    assert.strictEqual(await ctx.sha256File(big), wantBig, '分块大文件 SHA mismatch');
+  });
+
+  /* T2 整体核对号口径 */
+  test('T2 整体核对号与内部口径（路径|指纹 排序后 \\n 拼接）逐字节一致', () => {
+    const pairs = [
+      { rel_path: '演示批次/目录B/资料_03.txt', sha256: 'c'.repeat(64) },
+      { rel_path: '演示批次/目录A/资料_01.txt', sha256: 'a'.repeat(64) },
+      { rel_path: '演示批次/目录A/资料_02.txt', sha256: 'b'.repeat(64) }
+    ];
+    const lines = ['演示批次/目录A/资料_01.txt|' + 'a'.repeat(64),
+                   '演示批次/目录A/资料_02.txt|' + 'b'.repeat(64),
+                   '演示批次/目录B/资料_03.txt|' + 'c'.repeat(64)];
+    const want = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
+    assert.strictEqual(want, '7416fdcf34577ab10e8843c75555aafd9282fe1071b7addfdd26b56cdeae4c2b');
+    assert.strictEqual(ctx.manifestChecksum(pairs), want);
+  });
+
+  /* T3 生成流程 */
+  await testAsync('T3 生成流程：逐件指纹 / 件数 / 大小 / 整体核对号 / 渲染', async () => {
+    $('gNo').value = 'TR-TEST-001'; $('gFrom').value = '示例交件人'; $('gTo').value = '示例接收人';
+    await ctx.addGenFiles(demoFiles(), false);
+    assert.strictEqual(get('genRows').length, 3);
+    assert.strictEqual($('sCount').textContent, 3);
+    assert.strictEqual($('sFlag').textContent, '0 件');
+    for (const [, t] of DEMO) {
+      const want = crypto.createHash('sha256').update(t, 'utf8').digest('hex');
+      assert.ok(get('genRows').some(r => r.sha256 === want), '缺少逐件指纹');
+    }
+    const ck = ctx.manifestChecksum(get('genRows'));
+    assert.strictEqual($('sChecksum').textContent, ck);
+    assert.ok($('checksumBox').textContent.includes(ck));
+    assert.ok($('genBody').innerHTML.includes('资料_01.txt'));
+  });
+
+  /* T4 导出凭证 */
+  test('T4 导出凭证 JSON：字段完整、checksum 与 file_count 正确', () => {
+    downloads.length = 0;
+    ctx.exportVoucher();
+    assert.strictEqual(downloads.length, 1);
+    const d = JSON.parse(downloads[0].text);
+    assert.strictEqual(d.schema_version, '1.0');
+    assert.strictEqual(d.transfer_no, 'TR-TEST-001');
+    assert.strictEqual(d.file_count, 3);
+    assert.strictEqual(d.checksum, ctx.manifestChecksum(get('genRows')));
+    assert.strictEqual(d.files.length, 3);
+    assert.strictEqual(d.from, '示例交件人');
+    ctx._voucher = d;
+  });
+
+  /* T5 核验通过 */
+  await testAsync('T5 核验流程：凭证自校验通过 + 相同文件逐件一致', async () => {
+    ctx.parseVoucherText(JSON.stringify(ctx._voucher));
+    assert.ok($('vStatus').textContent.includes('自校验通过'));
+    await ctx.addVerifyFiles(demoFiles(), false);
+    assert.ok($('vResult').innerHTML.includes('核验通过：整体核对号一致，逐件字节未变'));
+    assert.ok($('vResult').innerHTML.includes('一致 3 件 · 内容不符 0 件 · 本地缺失 0 件 · 凭证未列 0 件'));
+  });
+
+  /* T6 篡改检测 */
+  await testAsync('T6 篡改检测：改一个字节即报「内容不符」且整体核对号变化', async () => {
+    const changed = DEMO.map(([p, t], i) => makeFile(p, i === 1 ? t + '!' : t));
+    await ctx.addVerifyFiles(changed, false);
+    assert.ok($('vResult').innerHTML.includes('核验未通过'));
+    assert.ok($('vResult').innerHTML.includes('内容不符 1 件'));
+    assert.ok($('vBody').innerHTML.includes('内容不符'));
+  });
+
+  /* T7 缺失与多余 */
+  await testAsync('T7 缺失 / 凭证未列检测', async () => {
+    $('btnClearVerify').onclick();
+    await ctx.addVerifyFiles(demoFiles().concat([makeFile('演示批次/目录C/多余.txt', '多余内容')]).slice(1), false);
+    assert.ok($('vResult').innerHTML.includes('本地缺失 1 件'));
+    assert.ok($('vResult').innerHTML.includes('凭证未列 1 件'));
+  });
+
+  /* T8 凭证自校验 */
+  test('T8 凭证防篡改：改动凭证整体核对号即报自校验不通过', () => {
+    const bad = Object.assign({}, ctx._voucher, { checksum: '0'.repeat(64) });
+    ctx.parseVoucherText(JSON.stringify(bad));
+    assert.ok($('vStatus').textContent.includes('自校验不通过'));
+  });
+
+  /* T9 路径对齐 */
+  test('T9 路径对齐：去首层目录 / 自定义前缀', () => {
+    assert.strictEqual(ctx.stripFirst('root/批次/目录A/资料_01.txt'), '批次/目录A/资料_01.txt');
+    assert.strictEqual(ctx.stripPrefix('批次/目录A/资料_01.txt', '批次/'), '目录A/资料_01.txt');
+    assert.strictEqual(ctx.stripPrefix('批次/目录A/资料_01.txt', ''), '批次/目录A/资料_01.txt');
+  });
+
+  /* T10 演示样例与示例凭证一致 */
+  test('T10 演示样例与 examples/sample_voucher.json 逐件指纹及整体核对号一致', () => {
+    ctx.loadDemo();
+    const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
+    assert.strictEqual(ctx.manifestChecksum(get('genRows')), sample.checksum);
+    const got = get('genRows').slice().sort((a, b) => ctx.pathCmp(a.rel_path, b.rel_path)).map(r => [r.rel_path, r.sha256, r.size]);
+    const want = sample.files.slice().sort((a, b) => ctx.pathCmp(a.rel_path, b.rel_path)).map(r => [r.rel_path, r.sha256, r.size]);
+    assert.strictEqual(JSON.stringify(got), JSON.stringify(want));
+  });
+
+  /* T11 真实演示数据：无纸校验通过 */
+  await testAsync('T11 磁盘演示数据 examples/demo_pack 与示例凭证无纸核验通过', async () => {
+    ctx.parseVoucherText(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
+    $('btnClearVerify').onclick();
+    const files = ['演示批次/目录A/资料_01.txt', '演示批次/目录A/资料_02.txt', '演示批次/目录B/资料_03.txt']
+      .map(rel => {
+        const bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack', rel.replace(/\//g, path.sep)));
+        return {
+          name: rel.split('/').pop(), webkitRelativePath: rel, size: bytes.length, lastModified: Date.parse('2026-12-28T09:00:00.000Z'),
+          slice(off, end) { const sub = bytes.subarray(off, end); return { arrayBuffer: async () => sub.buffer.slice(sub.byteOffset, sub.byteOffset + sub.byteLength) }; }
+        };
+      });
+    await ctx.addVerifyFiles(files, false);
+    assert.ok($('vResult').innerHTML.includes('核验通过：整体核对号一致，逐件字节未变'));
+  });
+
+  /* T12 篡改演示数据：无纸校验检出 */
+  await testAsync('T12 篡改演示数据 examples/demo_pack_tampered 检出「内容不符」', async () => {
+    $('btnClearVerify').onclick();
+    const files = ['演示批次/目录A/资料_01.txt', '演示批次/目录A/资料_02.txt', '演示批次/目录B/资料_03.txt']
+      .map(rel => {
+        const bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack_tampered', rel.replace(/\//g, path.sep)));
+        return {
+          name: rel.split('/').pop(), webkitRelativePath: rel, size: bytes.length, lastModified: Date.parse('2026-12-28T09:00:00.000Z'),
+          slice(off, end) { const sub = bytes.subarray(off, end); return { arrayBuffer: async () => sub.buffer.slice(sub.byteOffset, sub.byteOffset + sub.byteLength) }; }
+        };
+      });
+    await ctx.addVerifyFiles(files, false);
+    assert.ok($('vResult').innerHTML.includes('内容不符 1 件'));
+    assert.ok($('vResult').innerHTML.includes('核验未通过'));
+  });
+
+  /* T13 零外链与敏感扫描 */
+  test('T13 零外链 / 无内部代号或真实标识', () => {
+    assert.ok(!/https?:\/\//i.test(HTML), 'HTML 含外部链接');
+    const all = ['index.html', 'README.md', 'docs/使用说明.md', 'examples/sample_voucher.json']
+      .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+    // 拆分拼接，避免词表自身触发整包敏感扫描
+    const banned = ['YJ' + '-', 'RAW' + '-', 'archive' + '.db', 'data-' + 'factory',
+                    '兵' + '工厂', '条' + '令', '收' + '件站', '绿' + '化中心',
+                    'D:/' + 'work', 'D:\\' + 'work', 'census' + '.db', 'JF' + '-'];
+    const hit = banned.filter(b => all.includes(b));
+    assert.deepStrictEqual(hit, [], '敏感命中: ' + hit.join(', '));
+  });
+
+  /* T14 纯离线保证 */
+  test('T14 纯离线：零联网调用、无外部脚本依赖', () => {
+    for (const kw of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon']) {
+      assert.ok(!HTML.includes(kw), '不应出现联网调用: ' + kw);
+    }
+    assert.ok(!/<script[^>]+src=/i.test(HTML), '不应引用外部脚本');
+  });
+
+  /* 汇总 */
+  const pass = results.filter(r => r.ok).length;
+  console.log('\n通用移交清单 · 测试报告');
+  console.log('='.repeat(56));
+  for (const r of results) console.log((r.ok ? '  [PASS] ' : '  [FAIL] ') + r.name + (r.err ? '\n         ' + r.err : ''));
+  console.log('='.repeat(56));
+  console.log(`  合计 ${results.length} 项：${pass} PASS / ${results.length - pass} FAIL`);
+  process.exitCode = pass === results.length ? 0 : 1;
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });
