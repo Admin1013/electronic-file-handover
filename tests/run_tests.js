@@ -366,6 +366,17 @@ async function main() {
     }
   });
 
+  /* T24 定位为电脑端工作场景，不宣称手机端可用 */
+  test('T24 电脑端工作场景口径一致', () => {
+    assert.ok(HTML.includes('电脑端浏览器离线可用'), '页面副标未标明电脑端');
+    for (const f of ['README.md', 'docs/使用说明.md']) {
+      const doc = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      assert.ok(doc.includes('电脑端'), f + ' 未标明电脑端');
+      assert.ok(!doc.includes('手机'), f + ' 不应宣称手机端可用');
+    }
+    assert.ok(!HTML.includes('手机'), '页面不应宣称手机端可用');
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n电子文件移交清单 · 测试报告');
