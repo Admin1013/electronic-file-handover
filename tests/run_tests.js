@@ -284,6 +284,22 @@ async function main() {
     assert.ok(HTML.includes('tr{break-inside:avoid}'), '表格行不应被拆断');
   });
 
+  /* T19 路径补齐对齐：本地少一层目录时一键对齐且幂等 */
+  await testAsync('T19 补齐前缀对齐路径：本地缺失/凭证未列转为全部一致，重复点不叠加', async () => {
+    ctx.parseVoucherText(JSON.stringify(ctx._voucher));
+    const stripped = demoFiles().map(f => Object.assign({}, f, {webkitRelativePath: ctx.stripFirst(f.webkitRelativePath)}));
+    await ctx.addVerifyFiles(stripped, false);
+    assert.ok($('vResult').innerHTML.includes('本地缺失'), '路径未对齐时应报本地缺失');
+    assert.ok($('vResult').innerHTML.includes('凭证未列'), '路径未对齐时应报凭证未列');
+    $('vAddPrefix').value = '演示批次/';
+    $('btnAlignV').onclick();
+    assert.ok($('vResult').innerHTML.includes('核验通过'), '补齐前缀后应核验通过');
+    assert.ok($('vResult').innerHTML.includes('一致 3 件'));
+    $('btnAlignV').onclick();
+    assert.ok($('vResult').innerHTML.includes('核验通过'), '重复对齐不应叠加前缀');
+    $('vAddPrefix').value = '';
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n通用移交清单 · 测试报告');

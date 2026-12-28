@@ -201,7 +201,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <button class="btn primary" id="btnPickVFiles" type="button">选择文件</button>
       <button class="btn" id="btnPickVDir" type="button">选择文件夹</button>
       <button class="btn" id="btnStripV" type="button">去掉首层目录</button>
-      <label style="margin:0 0 0 auto">路径前缀去除：<input id="vPrefix" type="text" style="width:160px" placeholder="可选，如批次名/"></label>
+      <label style="margin:0 0 0 auto">路径前缀去除：<input id="vPrefix" type="text" style="width:120px" placeholder="可选，如批次名/"></label>
+      <label style="margin:0">补齐前缀：<input id="vAddPrefix" type="text" style="width:120px" placeholder="可选，如 演示批次/"></label>
+      <button class="btn" id="btnAlignV" type="button">对齐路径</button>
     </div>
     <div class="progress" id="barVerify"><i></i></div>
     <div id="vResult"></div>
@@ -471,17 +473,28 @@ function parseVoucherText(text){
   $('vResult').innerHTML = '';
   $('vBody').innerHTML = '<tr><td colspan="5" class="meta">凭证已载入，请选择要核验的本地文件</td></tr>';
 }
+function verifyPrefixes(){
+  return {
+    prefix: $('vPrefix').value.trim(),
+    addPrefix: $('vAddPrefix').value.trim().replace(/\\/g,'/').replace(/^\/+|\/+$/g,'')
+  };
+}
+function alignVerifyRel(rel, prefix, addPrefix){
+  rel = stripPrefix(rel, prefix);
+  if (addPrefix && !rel.startsWith(addPrefix + '/')) rel = addPrefix + '/' + rel;
+  return rel;
+}
 async function addVerifyFiles(list, dropFirst){
-  if (!voucher){ alert('请先载入交件方凭证'); return; }
+  if (!voucher){ $('vStatus').textContent = '请先载入交件方凭证'; return; }
   const files = Array.from(list || []);
   if (!files.length) return;
-  const prefix = $('vPrefix').value.trim();
+  const {prefix, addPrefix} = verifyPrefixes();
   const bar = $('barVerify');
   let done = 0;
   for (const f of files){
     let rel = f.webkitRelativePath || f.name;
     if (dropFirst || stripVFirst) rel = stripFirst(rel);
-    rel = stripPrefix(rel, prefix);
+    rel = alignVerifyRel(rel, prefix, addPrefix);
     let sha = '';
     try { sha = await sha256File(f); } catch (e) {}
     vFiles = vFiles.filter(r => r.rel_path !== rel);
@@ -574,8 +587,20 @@ $('btnStripV').onclick = () => {
   $('btnStripV').disabled = true; $('btnStripV').textContent = '已去首层目录';
   renderVerify();
 };
-$('btnClearVerify').onclick = () => { vFiles = []; $('vPrefix').value = ''; $('vResult').innerHTML = ''; $('vBody').innerHTML = '<tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr>'; };
-$('btnPrintVerify').onclick = () => { if (voucher) window.print(); else alert('请先载入凭证'); };
+$('btnAlignV').onclick = () => {
+  const {prefix, addPrefix} = verifyPrefixes();
+  if (!prefix && !addPrefix) return;
+  vFiles = vFiles.map(r => Object.assign({}, r, {rel_path: alignVerifyRel(r.rel_path, prefix, addPrefix)}));
+  renderVerify();
+};
+$('btnClearVerify').onclick = () => {
+  vFiles = []; stripVFirst = false;
+  $('vPrefix').value = ''; $('vAddPrefix').value = '';
+  $('btnStripV').disabled = false; $('btnStripV').textContent = '去掉首层目录';
+  $('vResult').innerHTML = '';
+  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr>';
+};
+$('btnPrintVerify').onclick = () => { if (voucher) window.print(); else $('vStatus').textContent = '请先载入凭证'; };
 renderGen();
 </script>
 </body>
