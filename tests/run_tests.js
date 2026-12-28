@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 通用移交清单 · 零依赖自动化测试
+ * 电子文件移交清单 · 零依赖自动化测试
  * 运行：node tests/run_tests.js
  * 做法：用轻量 DOM stub 在 Node 中加载 index.html 的完整脚本，直接测试算法与
  *       生成 / 导出 / 核验 / 篡改检测 / 路径对齐等端到端逻辑。
@@ -330,9 +330,33 @@ async function main() {
     assert.ok(!html.includes('尚缺文件'));
   });
 
+  /* T22 抬头 / 页脚 / 版本号 / 版权声明一致且不改变核对号 */
+  test('T22 抬头、页脚、版本号与版权标识一致，tool_version 不参与核对号', () => {
+    const v = vm.runInContext('APP_VERSION', ctx);
+    const name = vm.runInContext('APP_NAME', ctx);
+    assert.strictEqual(v, '1.0.0');
+    assert.strictEqual(name, '电子文件移交清单');
+    assert.ok(HTML.includes('<title>' + name + '</title>'), '标题未同步');
+    assert.ok(HTML.includes('<h1>' + name + '</h1>'), '主抬头未同步');
+    assert.ok(HTML.includes('Copyright © 2026 ' + name), '顶部版权声明缺失');
+    assert.ok(HTML.includes(name + ' v' + v + ' · © 2026 · 纸质签字版为正本'), '页脚版本/版权缺失');
+    assert.ok(HTML.includes('逐件 SHA-256 指纹 · 整体核对号 · 双方签收'), '抬头副标缺失');
+    const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
+    assert.strictEqual(sample.tool_version, v, '示例凭证版本未同步');
+    assert.strictEqual(sample.checksum, ctx.manifestChecksum(sample.files), '示例凭证核对号不应受版本字段影响');
+    ctx.loadDemo();
+    ctx.exportVoucher();
+    const exported = JSON.parse($('voucherText').value);
+    assert.strictEqual(exported.tool_version, v, '导出凭证未带版本号');
+    assert.strictEqual(exported.checksum, sample.checksum, '导出凭证核对号不应受版本字段影响');
+    $('btnPrintGen').onclick();
+    assert.ok($('printMeta').textContent.includes(name + ' ' + v), '打印页脚元信息未带版本');
+    $('btnClearGen').onclick();
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
-  console.log('\n通用移交清单 · 测试报告');
+  console.log('\n电子文件移交清单 · 测试报告');
   console.log('='.repeat(56));
   for (const r of results) console.log((r.ok ? '  [PASS] ' : '  [FAIL] ') + r.name + (r.err ? '\n         ' + r.err : ''));
   console.log('='.repeat(56));

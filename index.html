@@ -1,9 +1,14 @@
+<!--
+  电子文件移交清单（免费通用版） v1.0.0
+  Copyright © 2026 电子文件移交清单. 保留所有权利。
+  纯本地单文件工具 · 不联网、不上传 · 纸质签字版为正本
+-->
 <!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>通用移交清单 · 生成与核验</title>
+<title>电子文件移交清单</title>
 <style>
 :root{
   --bg:#f6f7f9; --card:#fff; --ink:#1a2330; --muted:#5b6675;
@@ -98,8 +103,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 <body>
 <div class="wrap">
 <header>
-  <h1>通用移交清单</h1>
-  <p class="sub">生成责任凭证 · 逐件核对指纹 · 双方签字留存（电脑 / 手机浏览器均可，离线可用）</p>
+  <h1>电子文件移交清单</h1>
+  <p class="sub">逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑 / 手机浏览器均可，离线可用）</p>
   <div class="notice">
     <b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。
     导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。
@@ -220,10 +225,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   </div>
 </div>
 
-<footer>纯本地单文件工具 · 无外部依赖 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
+<footer>电子文件移交清单 v1.0.0 · © 2026 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
 </div>
 
 <script>
+/* 版本与版权标识：与页面顶部注释、页脚保持一致 */
+const APP_NAME = '电子文件移交清单';
+const APP_VERSION = '1.0.0';
+
 /* ---------------- SHA-256（增量、纯 JS、零依赖） ---------------- */
 const SHA256_K = new Uint32Array([
   0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
@@ -434,7 +443,7 @@ function loadDemo(){
 function exportVoucher(){
   if (!genRows.length){ $('genStatus').textContent = '请先添加文件'; return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
-  const data = Object.assign({schema_version: '1.0', checksum: manifestChecksum(rows), file_count: rows.length},
+  const data = Object.assign({schema_version: '1.0', tool_version: APP_VERSION, checksum: manifestChecksum(rows), file_count: rows.length},
     collectGenInfo(), {files: rows});
   const no = data.transfer_no.replace(/[^\w\-]/g,'_');
   const text = JSON.stringify(data, null, 2);
@@ -562,7 +571,7 @@ $('btnClearGen').onclick = () => { genRows = []; $('gPrefix').value = ''; $('gen
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
 $('btnPrintGen').onclick = () => {
-  $('printMeta').textContent = '打印时间：' + new Date().toLocaleString('zh-CN', {hour12:false}) + '　|　本清单整体核对号：' + (manifestChecksum(genRows) || '—');
+  $('printMeta').textContent = APP_NAME + ' ' + APP_VERSION + '　|　打印时间：' + new Date().toLocaleString('zh-CN', {hour12:false}) + '　|　本清单整体核对号：' + (manifestChecksum(genRows) || '—');
   window.print();
 };
 function bindDrop(id, cb){
