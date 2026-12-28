@@ -520,9 +520,14 @@ function renderVerify(){
   const localOnly = vFiles.slice().sort((a,b)=>pathCmp(a.rel_path,b.rel_path));
   const localCk = localOnly.length ? manifestChecksum(localOnly) : '';
   const allOk = !!voucher.checksum && localCk === voucher.checksum && diff === 0 && missing === 0 && extra === 0;
+  const reasons = [];
+  if (diff) reasons.push('内容不符 ' + diff + ' 件');
+  if (missing) reasons.push('本地缺失 ' + missing + ' 件');
+  if (extra) reasons.push('凭证未列 ' + extra + ' 件');
+  if (localCk !== voucher.checksum) reasons.push('整体核对号不一致');
   $('vResult').innerHTML =
     '<div class="result ' + (allOk ? 'ok' : 'bad') + '">' +
-    '<b>' + (allOk ? '核验通过：整体核对号一致，逐件字节未变' : '核验未通过：存在差异或尚缺文件') + '</b><br>' +
+    '<b>' + (allOk ? '核验通过：整体核对号一致，逐件字节未变' : '核验未通过：' + (reasons.join('、') || '存在差异')) + '</b><br>' +
     '<span class="meta">一致 ' + same + ' 件 · 内容不符 ' + diff + ' 件 · 本地缺失 ' + missing + ' 件 · 凭证未列 ' + extra +
     ' 件 · 本地计算整体核对号 ' + esc(localCk || '—') + '</span></div>';
   $('vBody').innerHTML = rows.map(r =>

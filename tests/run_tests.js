@@ -317,6 +317,17 @@ async function main() {
     $('gPrefix').value = '';
   });
 
+  /* T21 核验结论按实际差异精确表述 */
+  await testAsync('T21 核验结论：内容不符时不再笼统提示尚缺文件', async () => {
+    ctx.parseVoucherText(JSON.stringify(ctx._voucher));
+    const changed = demoFiles().map(f => f.webkitRelativePath.endsWith('资料_02.txt')
+      ? makeFile(f.webkitRelativePath, '虚构演示内容-乙（已篡改）') : f);
+    await ctx.addVerifyFiles(changed, false);
+    const html = $('vResult').innerHTML;
+    assert.ok(html.includes('核验未通过：内容不符 1 件、整体核对号不一致'), html.slice(0, 120));
+    assert.ok(!html.includes('尚缺文件'));
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n通用移交清单 · 测试报告');
