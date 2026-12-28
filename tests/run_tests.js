@@ -354,6 +354,18 @@ async function main() {
     $('btnClearGen').onclick();
   });
 
+  /* T23 公众号联系方式只放文档，不进工具页面 */
+  test('T23 公众号联系方式仅在文档，页面零推广信息', () => {
+    for (const f of ['README.md', 'docs/使用说明.md']) {
+      const doc = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      assert.ok(doc.includes('作者：数炼师老普'), f + ' 缺作者署名');
+      assert.ok(doc.includes('微信公众号：数炼师老普'), f + ' 缺公众号信息');
+    }
+    for (const kw of ['公众号', '二维码', '微信', '联系作者']) {
+      assert.ok(!HTML.includes(kw), '工具页面不应含推广/联系方式: ' + kw);
+    }
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n电子文件移交清单 · 测试报告');
