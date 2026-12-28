@@ -178,10 +178,12 @@ async function main() {
   });
 
   /* T9 路径对齐 */
-  test('T9 路径对齐：去首层目录 / 自定义前缀', () => {
-    assert.strictEqual(ctx.stripFirst('root/批次/目录A/资料_01.txt'), '批次/目录A/资料_01.txt');
+  test('T9 路径对齐：去除/补齐前缀，已移除一次性去首层按钮', () => {
     assert.strictEqual(ctx.stripPrefix('批次/目录A/资料_01.txt', '批次/'), '目录A/资料_01.txt');
     assert.strictEqual(ctx.stripPrefix('批次/目录A/资料_01.txt', ''), '批次/目录A/资料_01.txt');
+    assert.strictEqual(ctx.alignVerifyRel('目录A/资料_01.txt', '', '演示批次'), '演示批次/目录A/资料_01.txt');
+    assert.strictEqual(ctx.alignVerifyRel('演示批次/目录A/资料_01.txt', '', '演示批次'), '演示批次/目录A/资料_01.txt');
+    assert.ok(!HTML.includes('btnStrip'), '不应保留一次性禁用的去首层目录按钮');
   });
 
   /* T10 演示样例与示例凭证一致 */
@@ -298,6 +300,19 @@ async function main() {
     $('btnAlignV').onclick();
     assert.ok($('vResult').innerHTML.includes('核验通过'), '重复对齐不应叠加前缀');
     $('vAddPrefix').value = '';
+  });
+
+  /* T20 选文件夹保留顶层目录名，生成页前缀对齐可反复修改 */
+  test('T20 生成页/核验页选文件夹保留顶层目录，前缀去除幂等', () => {
+    assert.ok(HTML.includes('addGenFiles(e.target.files, false)'), '生成页选文件夹不应自动去顶层');
+    assert.ok(HTML.includes('addVerifyFiles(e.target.files, false)'), '核验页选文件夹不应自动去顶层');
+    ctx.genRows = [{rel_path: '演示批次/目录A/资料_01.txt', sha256: 'a'.repeat(64), size: 10, mtime: '', flag: ''}];
+    $('gPrefix').value = '演示批次';
+    $('btnAlignG').onclick();
+    assert.strictEqual(get('genRows')[0].rel_path, '目录A/资料_01.txt');
+    $('btnAlignG').onclick();
+    assert.strictEqual(get('genRows')[0].rel_path, '目录A/资料_01.txt', '重复对齐不应叠加');
+    $('gPrefix').value = '';
   });
 
   /* 汇总 */

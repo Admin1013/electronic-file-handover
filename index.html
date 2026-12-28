@@ -136,7 +136,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <input id="dGen" type="file" webkitdirectory multiple class="hidden">
       <button class="btn primary" id="btnPickFiles" type="button">选择文件</button>
       <button class="btn" id="btnPickDir" type="button">选择文件夹</button>
-      <button class="btn" id="btnStrip" type="button">去掉首层目录</button>
       <button class="btn danger" id="btnClearGen" type="button">清空清单</button>
       <span class="hint" id="genStatus" style="margin:0"></span>
     </div>
@@ -153,6 +152,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <button class="btn" id="btnExportJson" type="button">导出凭证 JSON</button>
       <button class="btn" id="btnExportCsv" type="button">导出明细 CSV</button>
       <button class="btn primary" id="btnPrintGen" type="button">打印 / 存为 PDF</button>
+      <label style="margin:0 0 0 auto">路径前缀去除：<input id="gPrefix" type="text" style="width:120px" placeholder="可选，如批次名/"></label>
+      <button class="btn" id="btnAlignG" type="button">对齐路径</button>
     </div>
     <div id="voucherBox" class="hidden noprint" style="margin-top:10px">
       <div class="hint" style="margin:0 0 4px">凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件</div>
@@ -200,7 +201,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <input id="dVerify" type="file" webkitdirectory multiple class="hidden">
       <button class="btn primary" id="btnPickVFiles" type="button">选择文件</button>
       <button class="btn" id="btnPickVDir" type="button">选择文件夹</button>
-      <button class="btn" id="btnStripV" type="button">去掉首层目录</button>
       <label style="margin:0 0 0 auto">路径前缀去除：<input id="vPrefix" type="text" style="width:120px" placeholder="可选，如批次名/"></label>
       <label style="margin:0">补齐前缀：<input id="vAddPrefix" type="text" style="width:120px" placeholder="可选，如 演示批次/"></label>
       <button class="btn" id="btnAlignV" type="button">对齐路径</button>
@@ -362,7 +362,6 @@ function download(name, text, mime){
 }
 /* ---------------- 生成模式 ---------------- */
 let genRows = [];
-let stripGenFirst = false;
 const DEMO_TEXTS = ['虚构演示内容-甲','虚构演示内容-乙','虚构演示内容-丙'];
 function renderGen(){
   const sorted = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
@@ -391,7 +390,7 @@ async function addGenFiles(list, dropFirst){
   let done = 0;
   for (const f of files){
     let rel = f.webkitRelativePath || f.name;
-    if (dropFirst || stripGenFirst) rel = stripFirst(rel);
+    if (dropFirst) rel = stripFirst(rel);
     const row = {rel_path: rel, size: f.size, mtime: f.lastModified ? new Date(f.lastModified).toISOString() : '', sha256: '', flag: ''};
     if (f.size === 0) row.flag = '零字节';
     try { row.sha256 = await sha256File(f); }
@@ -453,7 +452,7 @@ function exportCsv(){
   download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + '_移交明细.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 /* ---------------- 核验模式 ---------------- */
-let voucher = null, vFiles = [], stripVFirst = false;
+let voucher = null, vFiles = [];
 function parseVoucherText(text){
   let d;
   try { d = JSON.parse(text); }
@@ -493,7 +492,7 @@ async function addVerifyFiles(list, dropFirst){
   let done = 0;
   for (const f of files){
     let rel = f.webkitRelativePath || f.name;
-    if (dropFirst || stripVFirst) rel = stripFirst(rel);
+    if (dropFirst) rel = stripFirst(rel);
     rel = alignVerifyRel(rel, prefix, addPrefix);
     let sha = '';
     try { sha = await sha256File(f); } catch (e) {}
@@ -547,14 +546,14 @@ $('gNo').value = autoNo(); $('gDate').value = todayStr();
 $('btnPickFiles').onclick = () => $('fGen').click();
 $('btnPickDir').onclick = () => $('dGen').click();
 $('fGen').onchange = e => { addGenFiles(e.target.files, false); e.target.value = ''; };
-$('dGen').onchange = e => { addGenFiles(e.target.files, true); e.target.value = ''; };
-$('btnStrip').onclick = () => {
-  stripGenFirst = true;
-  genRows = genRows.map(r => Object.assign({}, r, {rel_path: stripFirst(r.rel_path)}));
-  $('btnStrip').disabled = true; $('btnStrip').textContent = '已去首层目录';
+$('dGen').onchange = e => { addGenFiles(e.target.files, false); e.target.value = ''; };
+$('btnAlignG').onclick = () => {
+  const p = $('gPrefix').value.trim();
+  if (!p) return;
+  genRows = genRows.map(r => Object.assign({}, r, {rel_path: stripPrefix(r.rel_path, p)}));
   renderGen();
 };
-$('btnClearGen').onclick = () => { genRows = []; $('genStatus').textContent = ''; $('voucherBox').classList.add('hidden'); renderGen(); };
+$('btnClearGen').onclick = () => { genRows = []; $('gPrefix').value = ''; $('genStatus').textContent = ''; $('voucherBox').classList.add('hidden'); renderGen(); };
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
 $('btnPrintGen').onclick = () => {
@@ -580,13 +579,7 @@ $('btnParseVoucher').onclick = () => parseVoucherText($('vPaste').value.trim());
 $('btnPickVFiles').onclick = () => $('fVerify').click();
 $('btnPickVDir').onclick = () => $('dVerify').click();
 $('fVerify').onchange = e => { addVerifyFiles(e.target.files, false); e.target.value = ''; };
-$('dVerify').onchange = e => { addVerifyFiles(e.target.files, true); e.target.value = ''; };
-$('btnStripV').onclick = () => {
-  stripVFirst = true;
-  vFiles = vFiles.map(r => Object.assign({}, r, {rel_path: stripFirst(r.rel_path)}));
-  $('btnStripV').disabled = true; $('btnStripV').textContent = '已去首层目录';
-  renderVerify();
-};
+$('dVerify').onchange = e => { addVerifyFiles(e.target.files, false); e.target.value = ''; };
 $('btnAlignV').onclick = () => {
   const {prefix, addPrefix} = verifyPrefixes();
   if (!prefix && !addPrefix) return;
@@ -594,9 +587,8 @@ $('btnAlignV').onclick = () => {
   renderVerify();
 };
 $('btnClearVerify').onclick = () => {
-  vFiles = []; stripVFirst = false;
+  vFiles = [];
   $('vPrefix').value = ''; $('vAddPrefix').value = '';
-  $('btnStripV').disabled = false; $('btnStripV').textContent = '去掉首层目录';
   $('vResult').innerHTML = '';
   $('vBody').innerHTML = '<tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr>';
 };
