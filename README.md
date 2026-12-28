@@ -2,7 +2,7 @@
 
 一个**单文件、零依赖、离线可用**的浏览器工具，面向电子文件的证据级移交与责任签收：交件方生成《电子文件移交清单》与凭证，接收方逐件核对字节是否未变。面向电脑端工作场景，双击 `index.html` 即用，**无需安装、无需联网、免费使用**。
 
-> 版本 `v1.0.0` · Copyright © 2026 数炼师老普 · 保留所有权利。对外分发单文件时可另存为 `电子文件移交清单.html`，内容与 `index.html` 完全一致。
+> 版本 `v1.0.0` · Copyright © 2026 数炼师老普 · 依据 Apache-2.0 许可证发布（见 [LICENSE](LICENSE)）。对外分发单文件时可另存为 `电子文件移交清单.html`，内容与 `index.html` 完全一致。
 
 ## 特点
 
@@ -43,10 +43,13 @@
 
 ```
 index.html                   # 全部功能（生成 / 核验 / 打印 / 导出），零外部依赖
+电子文件移交清单.html          # 对外分发单文件副本，与 index.html 逐字节一致
+LICENSE                      # Apache-2.0 许可证
 docs/使用说明.md              # 多角色操作、口径与安全边界
 examples/sample_voucher.json # 虚构演示凭证
 examples/demo_pack/          # 与凭证一致的虚构演示文件（唯一一套验收数据）
 tests/run_tests.js           # 零依赖自动化测试（Node 18+）
+dist/                        # 发布 zip（生成物，不入 git）
 ```
 
 ## 测试
@@ -62,6 +65,12 @@ node tests/run_tests.js
 - 当前版本 `v1.0.0`：显示在页面顶部注释、页面页脚、打印页脚与凭证 `tool_version` 字段，便于日后追溯纸质件与电子凭证来自哪一版。
 - 版权声明（数炼师老普）与版本号内嵌在 `index.html` 中，单文件被转发时仍自带出处；页面不含任何外部链接、邮箱或网络请求。
 - 获取更新、反馈与参与方式见下方「作者与联系」。
+
+## 获取与发布
+
+- 仓库地址：`https://gitee.com/tai-yi-squad_0/electronic-file-handover`
+- `v1.0.0` 发布页：`https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.0.0`
+- Release 附 `电子文件移交清单_v1.0.0.zip`（内含单文件工具、`LICENSE`、`README.md`、`docs/使用说明.md` 与唯一一套虚构演示数据），以及可直接单独下载的 `电子文件移交清单.html`。
 
 ## 作者与联系
 

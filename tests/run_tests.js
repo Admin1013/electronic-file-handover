@@ -377,6 +377,21 @@ async function main() {
     assert.ok(!HTML.includes('手机'), '页面不应宣称手机端可用');
   });
 
+  /* T25 发布包：Apache-2.0 许可证、中文名副本一致、Gitee 入口、页面仍零外链 */
+  test('T25 发布就绪：LICENSE、中文名副本与 Gitee 入口一致且页面零外链', () => {
+    const lic = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
+    assert.ok(lic.includes('Apache License') && lic.includes('Version 2.0'), 'LICENSE 非 Apache-2.0');
+    assert.ok(lic.includes('Copyright 2026 数炼师老普'), 'LICENSE 版权署名缺失');
+    const pub = fs.readFileSync(path.join(ROOT, '电子文件移交清单.html'));
+    assert.deepStrictEqual(pub, Buffer.from(HTML, 'utf8'), '分发副本与 index.html 不一致');
+    assert.ok(!/https?:\/\//i.test(pub.toString('utf8')), '分发副本含外部链接');
+    const repo = 'https://gitee.com/tai-yi-squad_0/electronic-file-handover';
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert.ok(readme.includes(repo), 'README 缺仓库地址');
+    assert.ok(readme.includes(repo + '/releases/tag/v1.0.0'), 'README 缺 Release 地址');
+    assert.ok(readme.includes('[LICENSE](LICENSE)'), 'README 缺许可证链接');
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n电子文件移交清单 · 测试报告');
