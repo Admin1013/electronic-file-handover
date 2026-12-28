@@ -148,6 +148,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
       <button class="btn" id="btnExportCsv" type="button">导出明细 CSV</button>
       <button class="btn primary" id="btnPrintGen" type="button">打印 / 存为 PDF</button>
     </div>
+    <div id="voucherBox" class="hidden noprint" style="margin-top:10px">
+      <div class="hint" style="margin:0 0 4px">凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件</div>
+      <textarea id="voucherText" readonly style="height:150px"></textarea>
+    </div>
 
     <div class="tablewrap" style="margin-top:12px">
       <table>
@@ -421,15 +425,19 @@ function loadDemo(){
   $('genStatus').textContent = '已载入虚构演示样例（3 件）';
 }
 function exportVoucher(){
-  if (!genRows.length){ alert('请先添加文件'); return; }
+  if (!genRows.length){ $('genStatus').textContent = '请先添加文件'; return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
   const data = Object.assign({schema_version: '1.0', checksum: manifestChecksum(rows), file_count: rows.length},
     collectGenInfo(), {files: rows});
   const no = data.transfer_no.replace(/[^\w\-]/g,'_');
-  download(no + '_移交凭证.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+  const text = JSON.stringify(data, null, 2);
+  $('voucherText').value = text;
+  $('voucherBox').classList.remove('hidden');
+  $('genStatus').textContent = '凭证已生成（' + rows.length + ' 件）';
+  download(no + '_移交凭证.json', text, 'application/json;charset=utf-8');
 }
 function exportCsv(){
-  if (!genRows.length){ alert('请先添加文件'); return; }
+  if (!genRows.length){ $('genStatus').textContent = '请先添加文件'; return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
   const lines = ['序号,相对路径,大小(字节),修改时间,SHA-256,标注'];
@@ -527,7 +535,7 @@ $('btnStrip').onclick = () => {
   $('btnStrip').disabled = true; $('btnStrip').textContent = '已去首层目录';
   renderGen();
 };
-$('btnClearGen').onclick = () => { genRows = []; $('genStatus').textContent = ''; renderGen(); };
+$('btnClearGen').onclick = () => { genRows = []; $('genStatus').textContent = ''; $('voucherBox').classList.add('hidden'); renderGen(); };
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
 $('btnPrintGen').onclick = () => {

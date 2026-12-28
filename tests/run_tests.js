@@ -266,6 +266,16 @@ async function main() {
     assert.strictEqual($('ckText').textContent, $('sChecksum').textContent);
   });
 
+  /* T17 导出凭证可见兜底：下载被拦时仍可取文本 */
+  test('T17 导出凭证：可见文本框兜底，内容与下载 JSON 逐字节一致', () => {
+    downloads.length = 0;
+    ctx.exportVoucher();
+    assert.strictEqual(downloads.length, 1);
+    assert.strictEqual($('voucherText').value, downloads[0].text);
+    assert.strictEqual(JSON.parse($('voucherText').value).checksum, ctx.manifestChecksum(get('genRows')));
+    assert.ok($('genStatus').textContent.includes('凭证已生成'));
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n通用移交清单 · 测试报告');
