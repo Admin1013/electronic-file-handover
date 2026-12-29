@@ -233,7 +233,7 @@ async function main() {
   /* T13 零外链与敏感扫描 */
   test('T13 零外链 / 无内部代号或真实标识', () => {
     assert.ok(!/https?:\/\//i.test(HTML), 'HTML 含外部链接');
-    const all = ['index.html', 'README.md', 'docs/使用说明.md', 'examples/sample_voucher.json']
+    const all = ['index.html', 'README.md', 'README_CN.md', 'docs/使用说明.md', 'examples/sample_voucher.json']
       .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
     // 拆分拼接，避免词表自身触发整包敏感扫描
     const banned = ['YJ' + '-', 'RAW' + '-', 'archive' + '.db', 'data-' + 'factory',
@@ -356,11 +356,13 @@ async function main() {
 
   /* T23 公众号联系方式只放文档，不进工具页面 */
   test('T23 公众号联系方式仅在文档，页面零推广信息', () => {
-    for (const f of ['README.md', 'docs/使用说明.md']) {
+    for (const f of ['README_CN.md', 'docs/使用说明.md']) {
       const doc = fs.readFileSync(path.join(ROOT, f), 'utf8');
       assert.ok(doc.includes('作者：数炼师老普'), f + ' 缺作者署名');
       assert.ok(doc.includes('微信公众号：数炼师老普'), f + ' 缺公众号信息');
     }
+    const enReadme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert.ok(enReadme.includes('Shulianshi Laopu') && enReadme.includes('WeChat Official Account'), '英文 README 缺作者署名');
     for (const kw of ['公众号', '二维码', '微信', '联系作者']) {
       assert.ok(!HTML.includes(kw), '工具页面不应含推广/联系方式: ' + kw);
     }
@@ -369,11 +371,13 @@ async function main() {
   /* T24 定位为电脑端工作场景，不宣称手机端可用 */
   test('T24 电脑端工作场景口径一致', () => {
     assert.ok(HTML.includes('电脑端浏览器离线可用'), '页面副标未标明电脑端');
-    for (const f of ['README.md', 'docs/使用说明.md']) {
+    for (const f of ['README_CN.md', 'docs/使用说明.md']) {
       const doc = fs.readFileSync(path.join(ROOT, f), 'utf8');
       assert.ok(doc.includes('电脑端'), f + ' 未标明电脑端');
       assert.ok(!doc.includes('手机'), f + ' 不应宣称手机端可用');
     }
+    const enDoc = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert.ok(enDoc.includes('Desktop browser recommended'), '英文 README 未标明桌面端');
     assert.ok(!HTML.includes('手机'), '页面不应宣称手机端可用');
   });
 
@@ -386,10 +390,13 @@ async function main() {
     assert.deepStrictEqual(pub, Buffer.from(HTML, 'utf8'), '分发副本与 index.html 不一致');
     assert.ok(!/https?:\/\//i.test(pub.toString('utf8')), '分发副本含外部链接');
     const repo = 'https://gitee.com/tai-yi-squad_0/electronic-file-handover';
-    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    assert.ok(readme.includes(repo), 'README 缺仓库地址');
-    assert.ok(readme.includes(repo + '/releases/tag/v1.0.0'), 'README 缺 Release 地址');
-    assert.ok(readme.includes('[LICENSE](LICENSE)'), 'README 缺许可证链接');
+    const readme = fs.readFileSync(path.join(ROOT, 'README_CN.md'), 'utf8');
+    assert.ok(readme.includes(repo), 'README_CN 缺仓库地址');
+    assert.ok(readme.includes(repo + '/releases/tag/v1.0.0'), 'README_CN 缺 Release 地址');
+    assert.ok(readme.includes('[LICENSE](LICENSE)'), 'README_CN 缺许可证链接');
+    const enReadme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert.ok(enReadme.includes('[Apache-2.0](LICENSE)'), '英文 README 缺许可证链接');
+    assert.ok(enReadme.includes('https://github.com/Admin1013/electronic-file-handover'), '英文 README 缺 GitHub 地址');
   });
 
   /* 汇总 */
