@@ -1,86 +1,98 @@
-# 电子文件移交清单（免费通用版）
+# Electronic File Handover Checklist (Free General Edition)
 
-一个**单文件、零依赖、离线可用**的浏览器工具，面向电子文件的证据级移交与责任签收：交件方生成《电子文件移交清单》与凭证，接收方逐件核对字节是否未变。面向电脑端工作场景，双击 `index.html` 即用，**无需安装、无需联网、免费使用**。
+A **single-file, zero-dependency, offline** browser tool for handing over electronic files with verifiable integrity. The sender generates a handover checklist and a JSON voucher; the receiver recomputes every hash and checks that the files arrived byte-for-byte unchanged. Built for desktop workflows — double-click the HTML file, no install, no sign-up, no network access, free to use.
 
-> 版本 `v1.0.0` · Copyright © 2026 数炼师老普 · 依据 Apache-2.0 许可证发布（见 [LICENSE](LICENSE)）。对外分发单文件时可另存为 `电子文件移交清单.html`，内容与 `index.html` 完全一致。
+> Version `v1.0.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](../LICENSE).
+> The distributed single file `电子文件移交清单.html` is byte-for-byte identical to `index.html`.
 
-## 特点
+![Cover](assets/cover_en.png)
 
-- **简单可用**：填信息 → 拖入文件或文件夹 → 打印签字或导出凭证；不要求注册、不学术语。
-- **本地保密**：全部指纹计算在本机浏览器内完成，不联网、不上传、不写本地存储；凭证只含元数据，不含文件正文。
-- **可回溯**：逐件 SHA-256 + 整批「整体核对号」，任何一件被改动、缺失、新增或改名都能检出。
-- **无纸校验 + 有纸定责**：电子凭证可随时复算字节是否未变；打印清单由双方签字作为责任正本，两者靠同一个整体核对号互证。
+## Why this exists
 
-## 快速开始
+Handing over a batch of files usually means two tedious, error-prone jobs:
 
-1. 用浏览器打开 `index.html`。
-2. **交件方（生成）**：填移交编号、日期、交件人、接收人 → 拖入文件或文件夹 → 核对整体核对号 → 点「打印 / 存为 PDF」双方签字，并点「导出凭证 JSON」发给对方。
-3. **接收方（核验）**：切到「② 核验移交」→ 载入凭证 JSON → 选择收到的文件或文件夹 → 查看逐件结论与总体结论。
+1. **Typing out a file list by hand** — filenames, counts, sizes, timestamps, nested folders. Easy to mistype, easy to miss a file, and hard to trust your own list.
+2. **Proving the files were not altered** — two files with the same name and similar size can still differ by a single byte.
 
-完整操作见 [docs/使用说明.md](docs/使用说明.md)。
+This tool does both in one pass: pick a folder and you get a complete, auto-generated directory **plus** a manifest checksum that makes any change immediately visible.
 
-## 1 分钟演示（现成虚构数据）
+## Features
 
-- `examples/sample_voucher.json`：演示凭证
-- `examples/demo_pack/演示批次/`：3 件虚构文件，与凭证一致（唯一一套验收数据）→ 核验应显示「**核验通过**」
+- **Automatic directory listing** — recursively reads the selected folder and lists relative path, size, modification time, and per-file SHA-256. Subfolder structure is preserved and the top-level folder name is kept by default; no renaming, zipping, or manual typing required.
+- **Integrity verification** — receiver loads the voucher, selects the received folder, and the tool independently recomputes hashes and reports `Match` / `Content mismatch` / `Missing locally` / `Not in voucher`, pinpointing the exact file.
+- **Paper + digital, linked by one number** — print an A4 checklist with sender/receiver signature fields (the signed paper copy is the original of record), and export a JSON voucher that can be re-verified at any time. Both carry the same manifest checksum.
+- **Private by design** — all hashing happens locally in the browser. No network requests, no uploads, no external scripts, no localStorage. The voucher contains metadata only (paths, sizes, timestamps, hashes), never file contents. Read-only: originals are never modified, moved, renamed, or packed.
 
-操作：在「② 核验移交」页载入 `examples/sample_voucher.json`，再选 `examples/demo_pack/演示批次` 文件夹即可，无需手工造文件。如需演示篡改检出，临时把其中任一文件改一个字再核验，应显示「**内容不符 1 件**」。
+## Quick start
 
-## 口径与算法
+1. Open `index.html` in a desktop browser.
+2. **Sender (generate)**: fill in transfer number, date, sender, receiver → select the folder → check the manifest checksum → print / save as PDF for both signatures, and export the JSON voucher to send to the receiver.
+3. **Receiver (verify)**: switch to the verification tab → load the JSON voucher → select the received folder → review per-file and overall results.
 
-| 项 | 口径 |
+See [docs/使用说明.md](../docs/使用说明.md) for detailed role-by-role instructions (currently in Chinese).
+
+## 1-minute demo (fictional sample data included)
+
+- `examples/sample_voucher.json` — sample voucher
+- `examples/demo_pack/演示批次/` — 3 fictional `.txt` files matching the voucher
+
+In the verification tab, load `examples/sample_voucher.json` and select `examples/demo_pack/演示批次` — the result should be **verification passed** (expected manifest checksum: `089536313d21660df131681f9573cef24848a0e31ae470b245a3d020ff398b9d`). To see tamper detection, change one character in any of the three files and verify again: it should report **1 content mismatch** and a manifest checksum mismatch.
+
+| Card | What it shows |
 |---|---|
-| 逐件指纹 | 文件原始字节的 SHA-256（64 位小写十六进制） |
-| 整体核对号 | 明细按相对路径升序排列，每行 `相对路径|SHA-256`，行间以 `\n` 连接，UTF-8 编码取 SHA-256 |
-| 凭证版本 | `tool_version: "1.0.0"`，仅作版本标识，不参与整体核对号计算 |
-| 路径 | 正斜杠 `/`；移交与验收默认保持一致，**选整个文件夹保留顶层目录名**，整文件夹原样登记（如 `演示批次/目录A/资料_01.txt`）；仅口径不同时才用「路径前缀去除 / 补齐前缀 + 对齐路径」统一（可反复修改，无需重选文件） |
-| 标注 | 只标证据级确定的异常（零字节、读取失败），其余一律 `ok`；宁可漏标、不可误标 |
-| 签收 | 交件人签字、接收人签字、签收日期三项齐备 |
+| ![1](assets/card1_en.png) | Auto-generated directory from a selected folder |
+| ![2](assets/card2_en.png) | A single changed character is caught on the spot |
+| ![3](assets/card3_en.png) | Offline, read-only, signed paper copy as the original |
 
-只要双方比对同一个整体核对号，就不必互传全部文件，也能确认整批文件的路径集合与逐字节内容完全一致。
+## Checksum specification
 
-## 目录结构
+| Item | Definition |
+|---|---|
+| Per-file hash | SHA-256 of the raw file bytes (64 lowercase hex characters) |
+| Manifest checksum | Sort entries by relative path ascending; join lines as `relative_path|SHA-256` with `\n`; take SHA-256 of the UTF-8 bytes |
+| Voucher version | `tool_version: "1.0.0"` — informational only, not part of the manifest checksum |
+| Paths | Forward slashes `/`; selecting a whole folder keeps the top-level folder name. Path-prefix strip / add + align tools are available only when the two sides use different path bases |
+| Flags | Only evidence-level anomalies (zero byte, read failure) are flagged; everything else is `ok` |
+| Sign-off | Sender signature, receiver signature, and signature date |
+
+Two parties who compare the same manifest checksum can confirm that the set of relative paths and the exact byte content of every file are identical, without sending the files twice.
+
+## Project layout
 
 ```
-index.html                   # 全部功能（生成 / 核验 / 打印 / 导出），零外部依赖
-电子文件移交清单.html          # 对外分发单文件副本，与 index.html 逐字节一致
-LICENSE                      # Apache-2.0 许可证
-docs/使用说明.md              # 多角色操作、口径与安全边界
-examples/sample_voucher.json # 虚构演示凭证
-examples/demo_pack/          # 与凭证一致的虚构演示文件（唯一一套验收数据）
-tests/run_tests.js           # 零依赖自动化测试（Node 18+）
-dist/                        # 发布 zip（生成物，不入 git）
+index.html                    # Full app (generate / verify / print / export), zero dependencies
+电子文件移交清单.html           # Distributable single-file copy, identical to index.html
+LICENSE                       # Apache-2.0
+docs/使用说明.md               # Detailed usage and boundaries (Chinese)
+examples/sample_voucher.json  # Fictional demo voucher
+examples/demo_pack/           # Matching fictional demo files
+tests/run_tests.js            # Zero-dependency automated tests (Node 18+)
+dist/                         # Release zip (build artifact, not tracked)
 ```
 
-## 测试
+## Tests
 
 ```bash
 node tests/run_tests.js
 ```
 
-覆盖 SHA-256 标准向量、整体核对号、生成/导出/核验全流程、篡改与缺失检测、凭证自校验、路径对齐、真实演示数据核验、零外链与敏感扫描。
+Covers SHA-256 standard vectors, manifest checksum, full generate/export/verify flow, tamper and missing-file detection, voucher self-check, path alignment, real demo data verification, and checks for external links.
 
-## 版本与标识
+## Boundaries
 
-- 当前版本 `v1.0.0`：显示在页面顶部注释、页面页脚、打印页脚与凭证 `tool_version` 字段，便于日后追溯纸质件与电子凭证来自哪一版。
-- 版权声明（数炼师老普）与版本号内嵌在 `index.html` 中，单文件被转发时仍自带出处；页面不含任何外部链接、邮箱或网络请求。
-- 获取更新、反馈与参与方式见下方「作者与联系」。
+- Desktop browser recommended: folder selection and printable sign-off are designed for a computer.
+- The voucher JSON contains **metadata only**; filenames themselves may be sensitive, so confirm with your organization's policy before sending across boundaries.
+- **The signed paper copy is the original of record.** This tool does not provide electronic signatures, trusted timestamps, or third-party notarization, and an electronic voucher alone cannot establish legal liability.
+- All examples are fictional; no real case names, personal names, or account details are included.
 
-## 获取与发布
+## Get it & give feedback
 
-- 仓库地址：`https://gitee.com/tai-yi-squad_0/electronic-file-handover`
-- `v1.0.0` 发布页：`https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.0.0`
-- Release 附 `电子文件移交清单_v1.0.0.zip`（内含单文件工具、`LICENSE`、`README.md`、`docs/使用说明.md` 与唯一一套虚构演示数据），以及可直接单独下载的 `电子文件移交清单.html`。
+- GitHub repository: https://github.com/Admin1013/electronic-file-handover
+- Gitee repository: https://gitee.com/tai-yi-squad_0/electronic-file-handover
+- `v1.0.0` release (zip + standalone HTML): https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.0.0
 
-## 作者与联系
+**Looking for real-world testers.** If you regularly hand over project deliverables, archive batches, audit materials, or offboarding files, try it on a real batch and open an Issue or Discussion with: what you used it for, which step felt awkward, and what is missing. Issues in English or Chinese are both welcome. Bug reports and usability feedback directly shape the next version.
 
-- 作者：数炼师老普
-- 微信公众号：数炼师老普
-- 版本更新、使用反馈与单位交流请通过上述公众号联系；工具页面不联网、不收集任何信息。
+## Author
 
-## 边界与纪律
-
-- 工具只读文件字节，不改写、不移动、不删除原件；关闭页面即清除内存明细。
-- 凭证 JSON **只含元数据**（编号、日期、双方、相对路径、大小、修改时间、指纹、标注），不含文件正文；文件名本身可能含敏感信息，跨单位发送前请按本单位口径确认。
-- **纸质签字版为正本**；工具不提供电子签名、可信时间戳或第三方存证，因此不能仅凭电子凭证完成法律责任确认。
-- 所有样例与演示数据均为虚构，不含真实案名、人名、账号或机构信息；作者署名与公众号均为公开笔名，不涉及真实身份。
+数炼师老普 (Shulianshi Laopu) · WeChat Official Account: 数炼师老普
