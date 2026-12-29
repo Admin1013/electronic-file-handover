@@ -123,8 +123,9 @@ files.forEach(f => console.log('  ' + f.webkitRelativePath + '  (' + f.size + ' 
   console.log('\n[PASS] 生成页：空文件 / 改后缀 / 批内去重（字典序基准件 + 组号前 8 位）/ 正常件 全部判定正确');
 
   /* 汇总区 */
-  const sDup = $('sDup').textContent, sFlag = $('sFlag').textContent;
-  console.log('  汇总：重复待定=' + sDup + ' · 门禁预警=' + sFlag);
+  const sScreen = $('sScreen').textContent;
+  console.log('  汇总：预检初筛=' + sScreen);
+  assert.ok(/重复|预警/.test(sScreen), '本批有异常，初筛格应显示数字');
 
   /* 导出凭证 */
   $('inpUnitFrom').value = '冒烟测试交件方'; $('inpUnitTo').value = '冒烟测试接收方';

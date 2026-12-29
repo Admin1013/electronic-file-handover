@@ -105,7 +105,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 <div class="wrap">
 <header>
   <h1 data-i18n="appName">电子文件移交清单</h1>
-  <p class="sub" data-i18n="subtitle">逐件 SHA-256 指纹 · 门禁预检 · 本批去重 · 双方签收（电脑端浏览器离线可用）</p>
+  <p class="sub" data-i18n="subtitle">逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）</p>
   <div class="notice" data-i18n-html="notice">
     <b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。
     <b>预检定位：辅助初筛</b>——只判容器与字节可解析，标出来供人工点开确认，不拦截、不代删；内容可读性仍需人工打开确认；安全性（查毒等）需外部核验。
@@ -151,10 +151,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
     <div class="stats" id="genStats">
       <div class="stat"><div class="k" data-i18n="kScan">扫描总计</div><div class="v" id="sCount">0</div></div>
       <div class="stat"><div class="k" data-i18n="kSize">总大小</div><div class="v" id="sSize">0 B</div></div>
-      <div class="stat"><div class="k" data-i18n="kPass">首现通过</div><div class="v" id="sPass">0</div></div>
-      <div class="stat"><div class="k" data-i18n="kDup">本批重复待定</div><div class="v" id="sDup">0</div></div>
-      <div class="stat"><div class="k" data-i18n="kFlag">门禁预警</div><div class="v" id="sFlag">0 件</div></div>
-      <div class="stat"><div class="k" data-i18n="kSave">重复占用可省</div><div class="v" id="sSave">0 B</div></div>
+      <div class="stat"><div class="k" data-i18n="kScreen">预检初筛</div><div class="v" id="sScreen">通过</div></div>
       <div class="stat"><div class="k" data-i18n="kChecksum">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
     </div>
     <div class="checksum" id="checksumBox"><span data-i18n="kChecksum">整体核对号</span>：<span id="ckText" data-i18n="noFilesYet">计算中或尚未添加文件</span></div>
@@ -173,7 +170,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 
     <div class="tablewrap" style="margin-top:12px">
       <table>
-        <thead><tr><th data-i18n="thNo">序</th><th data-i18n="thPath">相对路径</th><th data-i18n="thSize">大小</th><th data-i18n="thMtime">修改时间</th><th data-i18n="thSha">SHA-256 指纹</th><th data-i18n="thFlag">准入预检</th><th class="noprint" data-i18n="thOp">操作</th></tr></thead>
+        <thead><tr><th data-i18n="thNo">序</th><th data-i18n="thPath">相对路径</th><th data-i18n="thSize">大小</th><th data-i18n="thMtime">修改时间</th><th data-i18n="thSha">SHA-256 指纹</th><th data-i18n="thFlag">预检</th><th class="noprint" data-i18n="thOp">操作</th></tr></thead>
         <tbody id="genBody"><tr><td colspan="7" class="meta" data-i18n="noFilesYet">尚未添加文件</td></tr></tbody>
       </table>
     </div>
@@ -255,7 +252,7 @@ const DEFAULT_LANG = 'auto';
 const I18N = {
   zh: {
     appName: '电子文件移交清单',
-    subtitle: '逐件 SHA-256 指纹 · 门禁预检 · 本批去重 · 双方签收（电脑端浏览器离线可用）',
+    subtitle: '逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）',
     notice: '<b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间、指纹与预检标签，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。<b>预检定位：辅助初筛</b>——只判容器与字节可解析（空文件、损坏、改后缀、加密、编码异常、批内重复），标出来供人工点开确认，不拦截、不代删；内容可读性仍需人工打开确认；安全性（查毒等）需外部核验；判不了的一律放行（宁可漏标、不可误标）。',
     tabGen: '① 生成移交清单（交件方）', tabVerify: '② 核验移交（接收方）', btnDemo: '载入虚构演示样例',
     hTransferInfo: '移交信息', lblNo: '移交编号', phNo: '如 TR-20261228-1646-3F2A', lblDate: '移交日期',
@@ -264,8 +261,8 @@ const I18N = {
     hFiles: '待移交文件',
     dropGen: '<b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br><span class="hint">只读计算指纹与门禁预检，不修改、不移动任何原件；支持分批追加。</span>',
     btnPickFiles: '选择文件', btnPickDir: '选择文件夹', btnClearGen: '清空清单',
-    kCount: '文件数', kSize: '总大小', kFlag: '门禁预警', kChecksum: '整体核对号',
-    kScan: '扫描总计', kPass: '首现通过', kDup: '本批重复待定', kSave: '重复占用可省',
+    kCount: '文件数', kSize: '总大小', kChecksum: '整体核对号',
+    kScan: '扫描总计', kScreen: '预检初筛', screenOk: '通过', screenSummary: '重复 {dup} · 预警 {warn} · 可省 {save}',
     pfOk: '可接收', pfDup: '本批重复', pfEmpty: '空文件/损坏', pfMismatch: '格式不符',
     pfEncrypt: '加密', pfReadFail: '读取失败', pfEncUnknown: '编码需确认',
     hDup: '重复组简表（本批内同内容文件，处置后请重跑一遍再出凭证）',
@@ -290,7 +287,7 @@ const I18N = {
     vBodyInit: '请先载入凭证，再选择本地文件', btnPrintVerify: '打印核验记录', btnClearVerify: '清空核验结果',
     footer: '电子文件移交清单 v{v} · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256（预检状态与标签不参与核对号）',
     itemUnit: '件', flagZero: '零字节', flagReadFail: '读取失败',
-    thFlag: '准入预检',
+    thFlag: '预检',
     statusAdded: '已添加/更新 {n} 件', statusDemoLoaded: '已载入虚构演示样例（3 件）',
     errPickFiles: '请先添加文件', statusVoucherDone: '凭证已生成（{n} 件）',
     suffixVoucher: '_移交凭证.json', suffixCsv: '_移交明细.csv',
@@ -316,7 +313,7 @@ const I18N = {
   },
   en: {
     appName: 'Electronic File Handover Checklist',
-    subtitle: 'Per-file SHA-256 · Gate preflight · In-batch dedup · Dual sign-off (desktop browser, offline)',
+    subtitle: 'Per-file SHA-256 · Manifest checksum · Dual sign-off (desktop browser, offline)',
     notice: '<b>Computed locally, never uploaded:</b> all file hashes, gate-preflight flags and the manifest checksum are calculated in your browser. Read-only: originals are never modified. No network requests, no external scripts. The exported JSON voucher contains metadata and preflight flags only (filenames, relative paths, sizes, modification times, hashes) — never file contents. <b>Preflight is an assistive first-pass screen:</b> container/byte-level parseability only (empty, corrupt, renamed extension, encrypted, encoding, in-batch duplicates) — flagged items are for human review, never blocked or auto-deleted; human review is still required for content readability; security scanning (antivirus) must be done externally; indeterminate cases pass silently (flag sparingly, never mislabel).',
     tabGen: '1. Generate checklist (Sender)', tabVerify: '2. Verify handover (Receiver)', btnDemo: 'Load fictional demo',
     hTransferInfo: 'Handover information', lblNo: 'Transfer no.', phNo: 'e.g. TR-20261228-1646-3F2A', lblDate: 'Handover date',
@@ -325,8 +322,8 @@ const I18N = {
     hFiles: 'Files to hand over',
     dropGen: '<b>Drop files here</b>, or use the buttons below (multi-select or whole folder)<br><span class="hint">Read-only hashing and gate preflight: originals are never modified or moved; files can be added in batches.</span>',
     btnPickFiles: 'Select files', btnPickDir: 'Select folder', btnClearGen: 'Clear list',
-    kCount: 'Files', kSize: 'Total size', kFlag: 'Gate warnings', kChecksum: 'Manifest checksum',
-    kScan: 'Files scanned', kPass: 'First-pass OK', kDup: 'Duplicates pending', kSave: 'Dedup savings',
+    kCount: 'Files', kSize: 'Total size', kChecksum: 'Manifest checksum',
+    kScan: 'Files scanned', kScreen: 'Preflight screen', screenOk: 'Clean', screenSummary: 'dup {dup} · flags {warn} · save {save}',
     pfOk: 'Acceptable', pfDup: 'Duplicate', pfEmpty: 'Empty/corrupt', pfMismatch: 'Extension mismatch',
     pfEncrypt: 'Encrypted', pfReadFail: 'Read failure', pfEncUnknown: 'Encoding check',
     hDup: 'Duplicate groups (same content within this batch; re-run after cleanup before issuing the voucher)',
@@ -487,7 +484,7 @@ async function sha256File(file){
   }
   return s.digest();
 }
-/* ---------------- 准入预检 v1.2.0（只读文件头/尾字节，判据移植自 integrity.py + format_detector.py） ---------------- */
+/* ---------------- 门禁预检（辅助初筛）v1.2.0：只读文件头/尾字节，判据移植自 integrity.py + format_detector.py ---------------- */
 const PRE_FLAGS = ['EMPTY_OR_CORRUPT','EXT_MISMATCH','ENCRYPTED','READ_FAIL','ENCODING_UNKNOWN'];
 const FLAG_KEY = {
   EMPTY_OR_CORRUPT: 'pfEmpty', EXT_MISMATCH: 'pfMismatch', ENCRYPTED: 'pfEncrypt',
@@ -758,10 +755,8 @@ function renderGen(){
   const ck = sorted.length ? manifestChecksum(sorted) : '';
   $('sCount').textContent = sorted.length;
   $('sSize').textContent = fmtSize(total);
-  $('sPass').textContent = pass;
-  $('sDup').textContent = dup;
-  $('sFlag').textContent = warn + ' ' + t('itemUnit');
-  $('sSave').textContent = fmtSize(saved);
+  /* 初筛单格：无异常只显示「通过」，不冲淡移交主线；有异常才给出重复/预警数字 */
+  $('sScreen').textContent = (dup || warn) ? t('screenSummary', {dup, warn, save: fmtSize(saved)}) : t('screenOk');
   $('sChecksum').textContent = ck || '—';
   $('ckText').textContent = ck || t('noFilesYet');
   $('genBody').innerHTML = sorted.length ? sorted.map((r,i) =>

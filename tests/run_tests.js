@@ -171,7 +171,7 @@ async function main() {
     await ctx.addGenFiles(demoFiles(), false);
     assert.strictEqual(get('genRows').length, 3);
     assert.strictEqual($('sCount').textContent, 3);
-    assert.strictEqual($('sFlag').textContent, '0 件');
+    assert.strictEqual($('sScreen').textContent, '通过');
     for (const [, t] of DEMO) {
       const want = crypto.createHash('sha256').update(t, 'utf8').digest('hex');
       assert.ok(get('genRows').some(r => r.sha256 === want), '缺少逐件指纹');
@@ -393,7 +393,7 @@ async function main() {
     assert.ok(HTML.includes('<h1 data-i18n="appName">' + name + '</h1>'), '主抬头未同步');
     assert.ok(HTML.includes('Copyright © 2026 数炼师老普. 保留所有权利。'), '顶部版权声明缺失');
     assert.ok(HTML.includes(name + ' v{v} · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权模板缺失');
-    assert.ok(HTML.includes('逐件 SHA-256 指纹 · 门禁预检 · 本批去重'), '抬头副标缺失');
+    assert.ok(HTML.includes('逐件 SHA-256 指纹 · 整体核对号 · 双方签收'), '抬头副标缺失');
     const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
     assert.strictEqual(sample.tool_version, v, '示例凭证版本未同步');
     assert.strictEqual(sample.checksum, ctx.manifestChecksum(sample.files), '示例凭证核对号不应受版本字段影响');
@@ -470,7 +470,7 @@ async function main() {
     assert.strictEqual(ctx.t('appName'), 'Electronic File Handover Checklist');
     assert.strictEqual($('btnLang').textContent, '中文');
     ctx.loadDemo();
-    assert.ok($('sFlag').textContent.includes('files'), '英文模式件数单位未切换');
+    assert.strictEqual($('sScreen').textContent, 'Clean', '英文模式初筛格未切换');
     assert.ok($('genBody').innerHTML.includes('Remove'), '英文模式表格操作列未切换');
     assert.ok($('genBody').innerHTML.includes('演示批次/目录A/资料_01.txt'), '演示路径不应随界面语言变化');
     ctx.applyLang('zh');
@@ -502,7 +502,7 @@ async function main() {
     assert.strictEqual(row.status, 'EMPTY_OR_CORRUPT');
     assert.strictEqual(row.sha256, crypto.createHash('sha256').update('', 'utf8').digest('hex'));
     assert.ok($('sChecksum').textContent.length === 64, '空文件仍应参与核对号');
-    assert.ok($('sFlag').textContent.includes('1'), '门禁预警计数应为 1');
+    assert.ok($('sScreen').textContent.includes('1'), '初筛格应显示预警 1');
     $('btnClearGen').onclick();
   });
 
@@ -601,7 +601,7 @@ async function main() {
       assert.strictEqual(d.dup_group_id, gid);
       assert.strictEqual(d.duplicate_of, '批次/a_正本.txt');
     }
-    assert.strictEqual($('sSave').textContent, fmtDupSave(rows), '可省体积不符');
+    assert.ok($('sScreen').textContent.includes(fmtDupSave(rows)), '初筛格应含可省体积');
     assert.ok(!$('dupBox').classList.contains('hidden'), '重复组简表应显示');
     assert.ok($('dupBody').innerHTML.includes(gid), '简表应含组号');
     downloads.length = 0;
