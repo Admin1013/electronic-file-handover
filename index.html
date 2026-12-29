@@ -1,6 +1,7 @@
 <!--
-  电子文件移交清单（免费通用版） v1.0.0
+  电子文件移交清单（免费通用版） v1.1.0
   Copyright © 2026 数炼师老普. 保留所有权利。
+  English: Electronic File Handover Checklist · Copyright © 2026 数炼师老普 (Shulianshi Laopu)
   Licensed under Apache-2.0 (see LICENSE). 纯本地单文件工具 · 不联网、不上传 · 纸质签字版为正本
 -->
 <!doctype html>
@@ -103,79 +104,80 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 <body>
 <div class="wrap">
 <header>
-  <h1>电子文件移交清单</h1>
-  <p class="sub">逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）</p>
-  <div class="notice">
+  <h1 data-i18n="appName">电子文件移交清单</h1>
+  <p class="sub" data-i18n="subtitle">逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）</p>
+  <div class="notice" data-i18n-html="notice">
     <b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。
     导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。
   </div>
   <div class="tabs">
-    <button class="tab active" id="tabGen" type="button">① 生成移交清单（交件方）</button>
-    <button class="tab" id="tabVerify" type="button">② 核验移交（接收方）</button>
-    <button class="btn" id="btnDemo" type="button" style="margin-left:auto">载入虚构演示样例</button>
+    <button class="tab active" id="tabGen" type="button" data-i18n="tabGen">① 生成移交清单（交件方）</button>
+    <button class="tab" id="tabVerify" type="button" data-i18n="tabVerify">② 核验移交（接收方）</button>
+    <button class="btn" id="btnDemo" type="button" data-i18n="btnDemo">载入虚构演示样例</button>
+    <button class="btn" id="btnLang" type="button" style="margin-left:auto" title="Switch language / 切换语言">中文 / EN</button>
   </div>
 </header>
 
 <!-- ============ 生成模式 ============ -->
 <div id="gen">
   <div class="card">
-    <h2>移交信息</h2>
+    <h2 data-i18n="hTransferInfo">移交信息</h2>
     <div class="grid">
-      <div><label for="gNo">移交编号</label><input id="gNo" type="text" placeholder="如 TR-20261228-1646-3F2A"></div>
-      <div><label for="gDate">移交日期</label><input id="gDate" type="date"></div>
-      <div><label for="gFrom">交件人</label><input id="gFrom" type="text" placeholder="姓名 / 单位"></div>
-      <div><label for="gTo">接收人</label><input id="gTo" type="text" placeholder="姓名 / 单位"></div>
-      <div><label for="gBatch">批次 / 目录说明</label><input id="gBatch" type="text" placeholder="可选，如某批次资料"></div>
+      <div><label for="gNo" data-i18n="lblNo">移交编号</label><input id="gNo" type="text" data-i18n-ph="phNo" placeholder="如 TR-20261228-1646-3F2A"></div>
+      <div><label for="gDate" data-i18n="lblDate">移交日期</label><input id="gDate" type="date"></div>
+      <div><label for="gFrom" data-i18n="lblFrom">交件人</label><input id="gFrom" type="text" data-i18n-ph="phPerson" placeholder="姓名 / 单位"></div>
+      <div><label for="gTo" data-i18n="lblTo">接收人</label><input id="gTo" type="text" data-i18n-ph="phPerson" placeholder="姓名 / 单位"></div>
+      <div><label for="gBatch" data-i18n="lblBatch">批次 / 目录说明</label><input id="gBatch" type="text" data-i18n-ph="phBatch" placeholder="可选，如某批次资料"></div>
     </div>
-    <div style="margin-top:10px"><label for="gNote">备注（可选）</label><input id="gNote" type="text" placeholder="如交接地点、封存方式、异常说明"></div>
+    <div style="margin-top:10px"><label for="gNote" data-i18n="lblNote">备注（可选）</label><input id="gNote" type="text" data-i18n-ph="phNote" placeholder="如交接地点、封存方式、异常说明"></div>
   </div>
 
   <div class="card">
-    <h2>待移交文件</h2>
-    <div class="drop noprint" id="dropGen">
+    <h2 data-i18n="hFiles">待移交文件</h2>
+    <div class="drop noprint" id="dropGen" data-i18n-html="dropGen">
       <b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br>
       <span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>
     </div>
     <div class="row noprint">
       <input id="fGen" type="file" multiple class="hidden">
       <input id="dGen" type="file" webkitdirectory multiple class="hidden">
-      <button class="btn primary" id="btnPickFiles" type="button">选择文件</button>
-      <button class="btn" id="btnPickDir" type="button">选择文件夹</button>
-      <button class="btn danger" id="btnClearGen" type="button">清空清单</button>
+      <button class="btn primary" id="btnPickFiles" type="button" data-i18n="btnPickFiles">选择文件</button>
+      <button class="btn" id="btnPickDir" type="button" data-i18n="btnPickDir">选择文件夹</button>
+      <button class="btn danger" id="btnClearGen" type="button" data-i18n="btnClearGen">清空清单</button>
       <span class="hint" id="genStatus" style="margin:0"></span>
     </div>
     <div class="progress" id="barGen"><i></i></div>
 
     <div class="stats" id="genStats">
-      <div class="stat"><div class="k">文件数</div><div class="v" id="sCount">0</div></div>
-      <div class="stat"><div class="k">总大小</div><div class="v" id="sSize">0 B</div></div>
-      <div class="stat"><div class="k">证据级异常</div><div class="v" id="sFlag">0 件</div></div>
-      <div class="stat"><div class="k">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
+      <div class="stat"><div class="k" data-i18n="kCount">文件数</div><div class="v" id="sCount">0</div></div>
+      <div class="stat"><div class="k" data-i18n="kSize">总大小</div><div class="v" id="sSize">0 B</div></div>
+      <div class="stat"><div class="k" data-i18n="kFlag">证据级异常</div><div class="v" id="sFlag">0 件</div></div>
+      <div class="stat"><div class="k" data-i18n="kChecksum">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
     </div>
-    <div class="checksum" id="checksumBox">整体核对号：<span id="ckText">计算中或尚未添加文件</span></div>
+    <div class="checksum" id="checksumBox"><span data-i18n="kChecksum">整体核对号</span>：<span id="ckText" data-i18n="noFilesYet">计算中或尚未添加文件</span></div>
     <div class="row noprint">
-      <button class="btn" id="btnExportJson" type="button">导出凭证 JSON</button>
-      <button class="btn" id="btnExportCsv" type="button">导出明细 CSV</button>
-      <button class="btn primary" id="btnPrintGen" type="button">打印 / 存为 PDF</button>
-      <label style="margin:0 0 0 auto">路径前缀去除：<input id="gPrefix" type="text" style="width:120px" placeholder="可选，如批次名/"></label>
-      <button class="btn" id="btnAlignG" type="button">对齐路径</button>
+      <button class="btn" id="btnExportJson" type="button" data-i18n="btnExportJson">导出凭证 JSON</button>
+      <button class="btn" id="btnExportCsv" type="button" data-i18n="btnExportCsv">导出明细 CSV</button>
+      <button class="btn primary" id="btnPrintGen" type="button" data-i18n="btnPrintGen">打印 / 存为 PDF</button>
+      <label style="margin:0 0 0 auto"><span data-i18n="lblStripPrefix">路径前缀去除：</span><input id="gPrefix" type="text" style="width:120px" data-i18n-ph="phPrefix" placeholder="可选，如批次名/"></label>
+      <button class="btn" id="btnAlignG" type="button" data-i18n="btnAlign">对齐路径</button>
     </div>
     <div id="voucherBox" class="hidden noprint" style="margin-top:10px">
-      <div class="hint" style="margin:0 0 4px">凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件</div>
+      <div class="hint" style="margin:0 0 4px" data-i18n="voucherFallback">凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件</div>
       <textarea id="voucherText" readonly style="height:150px"></textarea>
     </div>
 
     <div class="tablewrap" style="margin-top:12px">
       <table>
-        <thead><tr><th>序</th><th>相对路径</th><th>大小</th><th>修改时间</th><th>SHA-256 指纹</th><th>标注</th><th class="noprint">操作</th></tr></thead>
-        <tbody id="genBody"><tr><td colspan="7" class="meta">尚未添加文件</td></tr></tbody>
+        <thead><tr><th data-i18n="thNo">序</th><th data-i18n="thPath">相对路径</th><th data-i18n="thSize">大小</th><th data-i18n="thMtime">修改时间</th><th data-i18n="thSha">SHA-256 指纹</th><th data-i18n="thFlag">标注</th><th class="noprint" data-i18n="thOp">操作</th></tr></thead>
+        <tbody id="genBody"><tr><td colspan="7" class="meta" data-i18n="noFilesYet">尚未添加文件</td></tr></tbody>
       </table>
     </div>
 
     <div class="sig">
-      <h3>签收栏（纸质签字版为正本，电子件为存档快照）</h3>
+      <h3 data-i18n="sigTitle">签收栏（纸质签字版为正本，电子件为存档快照）</h3>
       <table>
-        <tr><th style="width:120px">交件人签字</th><td class="line" style="width:28%"></td><th style="width:120px">接收人签字</th><td class="line" style="width:28%"></td><th style="width:90px">签收日期</th><td class="line"></td></tr>
+        <tr><th style="width:120px" data-i18n="sigFrom">交件人签字</th><td class="line" style="width:28%"></td><th style="width:120px" data-i18n="sigTo">接收人签字</th><td class="line" style="width:28%"></td><th style="width:90px" data-i18n="sigDate">签收日期</th><td class="line"></td></tr>
       </table>
     </div>
     <div class="onlyprint" id="printMeta" style="margin-top:8px;color:#555"></div>
@@ -185,53 +187,193 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 <!-- ============ 核验模式 ============ -->
 <div id="verify" class="hidden">
   <div class="card">
-    <h2>载入交件方凭证</h2>
+    <h2 data-i18n="hLoadVoucher">载入交件方凭证</h2>
     <div class="row noprint">
       <input id="fVoucher" type="file" accept=".json,application/json" class="hidden">
-      <button class="btn primary" id="btnPickVoucher" type="button">选择凭证 JSON</button>
-      <span class="hint" id="vStatus" style="margin:0">也可直接把凭证 JSON 粘贴到下方文本框后点「解析凭证」</span>
+      <button class="btn primary" id="btnPickVoucher" type="button" data-i18n="btnPickVoucher">选择凭证 JSON</button>
+      <span class="hint" id="vStatus" style="margin:0" data-i18n="vStatusInit">也可直接把凭证 JSON 粘贴到下方文本框后点「解析凭证」</span>
     </div>
     <div class="row noprint" style="margin-top:8px">
-      <textarea id="vPaste" placeholder='粘贴凭证 JSON 内容，例如 {"schema_version":"1.0","transfer_no":"...","checksum":"...","files":[...]}'></textarea>
+      <textarea id="vPaste" data-i18n-ph="phPaste" placeholder='粘贴凭证 JSON 内容，例如 {"schema_version":"1.0","transfer_no":"...","checksum":"...","files":[...]}'></textarea>
     </div>
-    <div class="row noprint"><button class="btn" id="btnParseVoucher" type="button">解析凭证</button></div>
+    <div class="row noprint"><button class="btn" id="btnParseVoucher" type="button" data-i18n="btnParseVoucher">解析凭证</button></div>
     <div id="vSummary" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
-    <h2>选择本地文件核验</h2>
-    <div class="drop noprint" id="dropVerify"><b>把收到的文件拖到这里</b>，或选择文件 / 文件夹</div>
+    <h2 data-i18n="hVerifyFiles">选择本地文件核验</h2>
+    <div class="drop noprint" id="dropVerify" data-i18n-html="dropVerify"><b>把收到的文件拖到这里</b>，或选择文件 / 文件夹</div>
     <div class="row noprint">
       <input id="fVerify" type="file" multiple class="hidden">
       <input id="dVerify" type="file" webkitdirectory multiple class="hidden">
-      <button class="btn primary" id="btnPickVFiles" type="button">选择文件</button>
-      <button class="btn" id="btnPickVDir" type="button">选择文件夹</button>
-      <label style="margin:0 0 0 auto">路径前缀去除：<input id="vPrefix" type="text" style="width:120px" placeholder="可选，如批次名/"></label>
-      <label style="margin:0">补齐前缀：<input id="vAddPrefix" type="text" style="width:120px" placeholder="可选，如 演示批次/"></label>
-      <button class="btn" id="btnAlignV" type="button">对齐路径</button>
+      <button class="btn primary" id="btnPickVFiles" type="button" data-i18n="btnPickFiles">选择文件</button>
+      <button class="btn" id="btnPickVDir" type="button" data-i18n="btnPickDir">选择文件夹</button>
+      <label style="margin:0 0 0 auto"><span data-i18n="lblStripPrefix">路径前缀去除：</span><input id="vPrefix" type="text" style="width:120px" data-i18n-ph="phPrefix" placeholder="可选，如批次名/"></label>
+      <label style="margin:0"><span data-i18n="lblAddPrefix">补齐前缀：</span><input id="vAddPrefix" type="text" style="width:120px" data-i18n-ph="phAddPrefix" placeholder="可选，如 演示批次/"></label>
+      <button class="btn" id="btnAlignV" type="button" data-i18n="btnAlign">对齐路径</button>
     </div>
     <div class="progress" id="barVerify"><i></i></div>
     <div id="vResult"></div>
     <div class="tablewrap" style="margin-top:12px">
       <table>
-        <thead><tr><th>相对路径</th><th>结论</th><th>凭证指纹</th><th>本地指纹</th><th>大小</th></tr></thead>
-        <tbody id="vBody"><tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr></tbody>
+        <thead><tr><th data-i18n="thPath">相对路径</th><th data-i18n="thVerdict">结论</th><th data-i18n="thVSha">凭证指纹</th><th data-i18n="thLSha">本地指纹</th><th data-i18n="thSize">大小</th></tr></thead>
+        <tbody id="vBody"><tr><td colspan="5" class="meta" data-i18n="vBodyInit">请先载入凭证，再选择本地文件</td></tr></tbody>
       </table>
     </div>
     <div class="row noprint" style="margin-top:10px">
-      <button class="btn" id="btnPrintVerify" type="button">打印核验记录</button>
-      <button class="btn danger" id="btnClearVerify" type="button">清空核验结果</button>
+      <button class="btn" id="btnPrintVerify" type="button" data-i18n="btnPrintVerify">打印核验记录</button>
+      <button class="btn danger" id="btnClearVerify" type="button" data-i18n="btnClearVerify">清空核验结果</button>
     </div>
   </div>
 </div>
 
-<footer>电子文件移交清单 v1.0.0 · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
+<footer data-i18n="footer">电子文件移交清单 v1.0.0 · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
 </div>
 
 <script>
 /* 版本与版权标识：与页面顶部注释、页脚保持一致 */
 const APP_NAME = '电子文件移交清单';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
+
+/* ---------------- 中英双语（默认跟随浏览器语言，可一键切换；不写 localStorage） ---------------- */
+/* 如需强制默认英文，把 DEFAULT_LANG 改为 'en'；如需强制中文改为 'zh'；'auto' 为跟随浏览器 */
+const DEFAULT_LANG = 'auto';
+const I18N = {
+  zh: {
+    appName: '电子文件移交清单',
+    subtitle: '逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）',
+    notice: '<b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。',
+    tabGen: '① 生成移交清单（交件方）', tabVerify: '② 核验移交（接收方）', btnDemo: '载入虚构演示样例',
+    hTransferInfo: '移交信息', lblNo: '移交编号', phNo: '如 TR-20261228-1646-3F2A', lblDate: '移交日期',
+    lblFrom: '交件人', lblTo: '接收人', phPerson: '姓名 / 单位', lblBatch: '批次 / 目录说明',
+    phBatch: '可选，如某批次资料', lblNote: '备注（可选）', phNote: '如交接地点、封存方式、异常说明',
+    hFiles: '待移交文件',
+    dropGen: '<b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br><span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>',
+    btnPickFiles: '选择文件', btnPickDir: '选择文件夹', btnClearGen: '清空清单',
+    kCount: '文件数', kSize: '总大小', kFlag: '证据级异常', kChecksum: '整体核对号',
+    noFilesYet: '尚未添加文件', btnExportJson: '导出凭证 JSON', btnExportCsv: '导出明细 CSV',
+    btnPrintGen: '打印 / 存为 PDF', lblStripPrefix: '路径前缀去除：', phPrefix: '可选，如批次名/',
+    btnAlign: '对齐路径', voucherFallback: '凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件',
+    thNo: '序', thPath: '相对路径', thSize: '大小', thMtime: '修改时间', thSha: 'SHA-256 指纹',
+    thFlag: '标注', thOp: '操作', btnRemove: '移除',
+    sigTitle: '签收栏（纸质签字版为正本，电子件为存档快照）', sigFrom: '交件人签字',
+    sigTo: '接收人签字', sigDate: '签收日期',
+    hLoadVoucher: '载入交件方凭证', btnPickVoucher: '选择凭证 JSON',
+    vStatusInit: '也可直接把凭证 JSON 粘贴到下方文本框后点「解析凭证」',
+    phPaste: '粘贴凭证 JSON 内容，例如 {"schema_version":"1.0","transfer_no":"...","checksum":"...","files":[...]}',
+    btnParseVoucher: '解析凭证', hVerifyFiles: '选择本地文件核验',
+    dropVerify: '<b>把收到的文件拖到这里</b>，或选择文件 / 文件夹',
+    lblAddPrefix: '补齐前缀：', phAddPrefix: '可选，如 演示批次/',
+    thVerdict: '结论', thVSha: '凭证指纹', thLSha: '本地指纹',
+    vBodyInit: '请先载入凭证，再选择本地文件', btnPrintVerify: '打印核验记录', btnClearVerify: '清空核验结果',
+    footer: '电子文件移交清单 v{v} · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256',
+    itemUnit: '件', flagZero: '零字节', flagReadFail: '读取失败',
+    statusAdded: '已添加/更新 {n} 件', statusDemoLoaded: '已载入虚构演示样例（3 件）',
+    errPickFiles: '请先添加文件', statusVoucherDone: '凭证已生成（{n} 件）',
+    suffixVoucher: '_移交凭证.json', suffixCsv: '_移交明细.csv',
+    csvHeader: '序号,相对路径,大小(字节),修改时间,SHA-256,标注',
+    errJsonParse: 'JSON 解析失败：{msg}', errVoucherFields: '凭证缺少 files 或 checksum 字段',
+    vStatusIntact: '凭证已载入，自校验通过', vStatusBad: '警告：凭证自校验不通过（文件清单与声明核对号不符）',
+    vStatusPasteEmpty: '请先粘贴凭证 JSON 内容',
+    vSummaryNo: '移交编号', vSummaryDate: '移交日期', vSummaryParties: '交件 / 接收',
+    vSummarySelf: '凭证自校验', pass: '通过', fail: '不通过', vChecksumPrefix: '凭证整体核对号：',
+    vBodyReady: '凭证已载入，请选择要核验的本地文件', errLoadVoucherFirst: '请先载入交件方凭证',
+    stMissing: '本地缺失', noteMissing: '凭证有，本地未选到',
+    stExtra: '凭证未列', noteExtra: '本地多出',
+    stMatch: '一致', noteMatch: '逐字节一致',
+    stDiff: '内容不符', noteDiff: '指纹不一致',
+    reasonDiff: '内容不符 {n} 件', reasonMissing: '本地缺失 {n} 件',
+    reasonExtra: '凭证未列 {n} 件', reasonChecksum: '整体核对号不一致', reasonGeneric: '存在差异',
+    verifyPass: '核验通过：整体核对号一致，逐件字节未变',
+    verifyFail: '核验未通过：{reasons}',
+    resultLine: '一致 {same} 件 · 内容不符 {diff} 件 · 本地缺失 {missing} 件 · 凭证未列 {extra} 件 · 本地计算整体核对号 {ck}',
+    printTime: '打印时间', printChecksum: '本清单整体核对号',
+    demoFrom: '示例交件人（虚构）', demoTo: '示例接收人（虚构）',
+    demoBatch: '演示批次（虚构数据）', demoNote: '本清单为虚构演示样例，不含任何真实资料'
+  },
+  en: {
+    appName: 'Electronic File Handover Checklist',
+    subtitle: 'Per-file SHA-256 · Manifest checksum · Dual sign-off (desktop browser, offline)',
+    notice: '<b>Computed locally, never uploaded:</b> all file hashes and the manifest checksum are calculated in your browser. No network requests, no external scripts, no file content stored. The exported JSON voucher contains metadata only (filenames, relative paths, sizes, modification times, hashes) — never file contents. Confirm with your organization that filenames themselves may be shared before sending the voucher.',
+    tabGen: '1. Generate checklist (Sender)', tabVerify: '2. Verify handover (Receiver)', btnDemo: 'Load fictional demo',
+    hTransferInfo: 'Handover information', lblNo: 'Transfer no.', phNo: 'e.g. TR-20261228-1646-3F2A', lblDate: 'Handover date',
+    lblFrom: 'Sender', lblTo: 'Receiver', phPerson: 'Name / organization', lblBatch: 'Batch / folder note',
+    phBatch: 'Optional, e.g. project archive batch', lblNote: 'Note (optional)', phNote: 'e.g. handover venue, sealing method, exceptions',
+    hFiles: 'Files to hand over',
+    dropGen: '<b>Drop files here</b>, or use the buttons below (multi-select or whole folder)<br><span class="hint">Read-only hashing: originals are never modified or moved; files can be added in batches.</span>',
+    btnPickFiles: 'Select files', btnPickDir: 'Select folder', btnClearGen: 'Clear list',
+    kCount: 'Files', kSize: 'Total size', kFlag: 'Evidence flags', kChecksum: 'Manifest checksum',
+    noFilesYet: 'No files added yet', btnExportJson: 'Export JSON voucher', btnExportCsv: 'Export CSV list',
+    btnPrintGen: 'Print / Save as PDF', lblStripPrefix: 'Strip prefix:', phPrefix: 'e.g. batch-name/',
+    btnAlign: 'Align paths', voucherFallback: 'Voucher generated. If the browser did not download it automatically, select all the text below and save it as a .json file.',
+    thNo: '#', thPath: 'Relative path', thSize: 'Size', thMtime: 'Modified', thSha: 'SHA-256',
+    thFlag: 'Flag', thOp: 'Action', btnRemove: 'Remove',
+    sigTitle: 'Sign-off (the signed paper copy is the original of record; electronic copy is an archive snapshot)',
+    sigFrom: 'Sender signature', sigTo: 'Receiver signature', sigDate: 'Date',
+    hLoadVoucher: 'Load sender voucher', btnPickVoucher: 'Select JSON voucher',
+    vStatusInit: 'You can also paste the voucher JSON below and click "Parse voucher"',
+    phPaste: 'Paste voucher JSON, e.g. {"schema_version":"1.0","transfer_no":"...","checksum":"...","files":[...]}',
+    btnParseVoucher: 'Parse voucher', hVerifyFiles: 'Select local files to verify',
+    dropVerify: '<b>Drop received files here</b>, or select files / folder',
+    lblAddPrefix: 'Add prefix:', phAddPrefix: 'e.g. demo_batch/',
+    thVerdict: 'Result', thVSha: 'Voucher SHA-256', thLSha: 'Local SHA-256',
+    vBodyInit: 'Load a voucher first, then select local files', btnPrintVerify: 'Print verification record', btnClearVerify: 'Clear result',
+    footer: 'Electronic File Handover Checklist v{v} · © 2026 数炼师老普 (Shulianshi Laopu) · Signed paper copy is the original of record · Offline, local only · Manifest checksum: SHA-256 of sorted "path|hash" lines joined by newline',
+    itemUnit: 'files', flagZero: 'Zero byte', flagReadFail: 'Read failure',
+    statusAdded: 'Added/updated {n} files', statusDemoLoaded: 'Fictional demo loaded (3 files)',
+    errPickFiles: 'Please add files first', statusVoucherDone: 'Voucher generated ({n} files)',
+    suffixVoucher: '_handover_voucher.json', suffixCsv: '_handover_list.csv',
+    csvHeader: 'No,Relative path,Size (bytes),Modified,SHA-256,Flag',
+    errJsonParse: 'JSON parse failed: {msg}', errVoucherFields: 'Voucher is missing "files" or "checksum"',
+    vStatusIntact: 'Voucher loaded; self-check passed', vStatusBad: 'Warning: voucher self-check failed (file list does not match declared checksum)',
+    vStatusPasteEmpty: 'Please paste the voucher JSON first',
+    vSummaryNo: 'Transfer no.', vSummaryDate: 'Handover date', vSummaryParties: 'Sender / Receiver',
+    vSummarySelf: 'Voucher self-check', pass: 'Passed', fail: 'Failed', vChecksumPrefix: 'Voucher manifest checksum: ',
+    vBodyReady: 'Voucher loaded; select local files to verify', errLoadVoucherFirst: 'Please load the sender voucher first',
+    stMissing: 'Missing locally', noteMissing: 'In voucher, not selected locally',
+    stExtra: 'Not in voucher', noteExtra: 'Extra file locally',
+    stMatch: 'Match', noteMatch: 'Byte-for-byte identical',
+    stDiff: 'Content mismatch', noteDiff: 'Hash differs',
+    reasonDiff: '{n} content mismatch(es)', reasonMissing: '{n} missing locally',
+    reasonExtra: '{n} not in voucher', reasonChecksum: 'manifest checksum mismatch', reasonGeneric: 'differences found',
+    verifyPass: 'Verification passed: manifest checksum matches; every file is byte-for-byte unchanged',
+    verifyFail: 'Verification failed: {reasons}',
+    resultLine: '{same} match · {diff} content mismatch · {missing} missing locally · {extra} not in voucher · Local manifest checksum {ck}',
+    printTime: 'Printed at', printChecksum: 'Manifest checksum',
+    demoFrom: 'Sample sender (fictional)', demoTo: 'Sample receiver (fictional)',
+    demoBatch: 'Demo batch (fictional data)', demoNote: 'Fictional demo voucher; contains no real material'
+  }
+};
+let curLang = 'zh';
+function detectLang(){
+  if (DEFAULT_LANG === 'zh' || DEFAULT_LANG === 'en') return DEFAULT_LANG;
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'zh' || q === 'en') return q;
+  } catch (e) {}
+  const nav = (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) || '';
+  return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+function t(key, vars){
+  let s = (I18N[curLang] && I18N[curLang][key]) || I18N.zh[key] || key;
+  if (vars) for (const k in vars) s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+  return s;
+}
+function applyLang(lang){
+  curLang = lang === 'en' ? 'en' : 'zh';
+  const doc = document;
+  if (doc.documentElement) doc.documentElement.lang = curLang === 'zh' ? 'zh-CN' : 'en';
+  if ('title' in doc) doc.title = t('appName');
+  if (doc.querySelectorAll){
+    doc.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n, {v: APP_VERSION}); });
+    doc.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    doc.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
+  }
+  const btn = $('btnLang');
+  if (btn) btn.textContent = curLang === 'zh' ? 'EN' : '中文';
+  renderGen();
+  if (voucher){ renderVoucherSummary(); renderVerify(); }
+}
 
 /* ---------------- SHA-256（增量、纯 JS、零依赖） ---------------- */
 const SHA256_K = new Uint32Array([
@@ -331,7 +473,7 @@ function fmtSize(n){
 function fmtTime(iso){
   if (!iso) return '—';
   const d = new Date(iso);
-  return isNaN(d) ? String(iso) : d.toLocaleString('zh-CN', {hour12:false});
+  return isNaN(d) ? String(iso) : d.toLocaleString(curLang === 'zh' ? 'zh-CN' : 'en-GB', {hour12:false});
 }
 function todayStr(){
   const d = new Date();
@@ -372,6 +514,11 @@ function download(name, text, mime){
 /* ---------------- 生成模式 ---------------- */
 let genRows = [];
 const DEMO_TEXTS = ['虚构演示内容-甲','虚构演示内容-乙','虚构演示内容-丙'];
+function flagText(f){
+  if (f === '零字节') return t('flagZero');
+  if (f === '读取失败') return t('flagReadFail');
+  return f || '';
+}
 function renderGen(){
   const sorted = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
   const total = sorted.reduce((s,r) => s + (r.size || 0), 0);
@@ -379,15 +526,15 @@ function renderGen(){
   const ck = sorted.length ? manifestChecksum(sorted) : '';
   $('sCount').textContent = sorted.length;
   $('sSize').textContent = fmtSize(total);
-  $('sFlag').textContent = flags + ' 件';
+  $('sFlag').textContent = flags + ' ' + t('itemUnit');
   $('sChecksum').textContent = ck || '—';
-  $('ckText').textContent = ck || '尚未添加文件';
+  $('ckText').textContent = ck || t('noFilesYet');
   $('genBody').innerHTML = sorted.length ? sorted.map((r,i) =>
     '<tr><td>' + (i+1) + '</td><td class="path">' + esc(r.rel_path) + '</td><td>' + fmtSize(r.size) +
     '</td><td>' + esc(fmtTime(r.mtime)) + '</td><td class="mono">' + esc(r.sha256 || '—') + '</td><td>' +
-    (r.flag ? '<span class="tag warn">' + esc(r.flag) + '</span>' : '<span class="tag ok">ok</span>') +
-    '</td><td class="noprint"><button class="btn danger" data-del="' + esc(r.rel_path) + '" type="button">移除</button></td></tr>'
-  ).join('') : '<tr><td colspan="7" class="meta">尚未添加文件</td></tr>';
+    (r.flag ? '<span class="tag warn">' + esc(flagText(r.flag)) + '</span>' : '<span class="tag ok">ok</span>') +
+    '</td><td class="noprint"><button class="btn danger" data-del="' + esc(r.rel_path) + '" type="button">' + esc(t('btnRemove')) + '</button></td></tr>'
+  ).join('') : '<tr><td colspan="7" class="meta">' + esc(t('noFilesYet')) + '</td></tr>';
   $('genBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     genRows = genRows.filter(r => r.rel_path !== b.dataset.del); renderGen();
   });
@@ -408,7 +555,7 @@ async function addGenFiles(list, dropFirst){
     genRows.push(row);
     done++; setBar(bar, done, files.length);
   }
-  $('genStatus').textContent = '已添加/更新 ' + done + ' 件';
+  $('genStatus').textContent = t('statusAdded', {n: done});
   renderGen();
 }
 function collectGenInfo(){
@@ -424,10 +571,10 @@ function collectGenInfo(){
 function loadDemo(){
   $('gNo').value = 'TR-20261228-DEMO';
   $('gDate').value = '2026-12-28';
-  $('gFrom').value = '示例交件人（虚构）';
-  $('gTo').value = '示例接收人（虚构）';
-  $('gBatch').value = '演示批次（虚构数据）';
-  $('gNote').value = '本清单为虚构演示样例，不含任何真实资料';
+  $('gFrom').value = t('demoFrom');
+  $('gTo').value = t('demoTo');
+  $('gBatch').value = t('demoBatch');
+  $('gNote').value = t('demoNote');
   const demoPaths = ['演示批次/目录A/资料_01.txt','演示批次/目录A/资料_02.txt','演示批次/目录B/资料_03.txt'];
   genRows = DEMO_TEXTS.map((txt, i) => ({
     rel_path: demoPaths[i],
@@ -438,10 +585,10 @@ function loadDemo(){
   }));
   renderGen();
   switchTab('gen');
-  $('genStatus').textContent = '已载入虚构演示样例（3 件）';
+  $('genStatus').textContent = t('statusDemoLoaded');
 }
 function exportVoucher(){
-  if (!genRows.length){ $('genStatus').textContent = '请先添加文件'; return; }
+  if (!genRows.length){ $('genStatus').textContent = t('errPickFiles'); return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
   const data = Object.assign({schema_version: '1.0', tool_version: APP_VERSION, checksum: manifestChecksum(rows), file_count: rows.length},
     collectGenInfo(), {files: rows});
@@ -449,37 +596,43 @@ function exportVoucher(){
   const text = JSON.stringify(data, null, 2);
   $('voucherText').value = text;
   $('voucherBox').classList.remove('hidden');
-  $('genStatus').textContent = '凭证已生成（' + rows.length + ' 件）';
-  download(no + '_移交凭证.json', text, 'application/json;charset=utf-8');
+  $('genStatus').textContent = t('statusVoucherDone', {n: rows.length});
+  download(no + t('suffixVoucher'), text, 'application/json;charset=utf-8');
 }
 function exportCsv(){
-  if (!genRows.length){ $('genStatus').textContent = '请先添加文件'; return; }
+  if (!genRows.length){ $('genStatus').textContent = t('errPickFiles'); return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
-  const lines = ['序号,相对路径,大小(字节),修改时间,SHA-256,标注'];
-  rows.forEach((r,i) => lines.push([i+1,r.rel_path,r.size,r.mtime,r.sha256,r.flag].map(q).join(',')));
-  download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + '_移交明细.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  const lines = [t('csvHeader')];
+  rows.forEach((r,i) => lines.push([i+1,r.rel_path,r.size,r.mtime,r.sha256,flagText(r.flag)].map(q).join(',')));
+  download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + t('suffixCsv'), '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 /* ---------------- 核验模式 ---------------- */
 let voucher = null, vFiles = [];
+function renderVoucherSummary(){
+  if (!voucher) return;
+  const d = voucher;
+  const intact = manifestChecksum(d.files) === d.checksum;
+  $('vSummary').innerHTML =
+    '<div class="stats">' +
+    '<div class="stat"><div class="k">' + esc(t('vSummaryNo')) + '</div><div class="v">' + esc(d.transfer_no || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">' + esc(t('vSummaryDate')) + '</div><div class="v">' + esc(d.date || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">' + esc(t('vSummaryParties')) + '</div><div class="v">' + esc(d.from || '—') + ' → ' + esc(d.to || '—') + '</div></div>' +
+    '<div class="stat"><div class="k">' + esc(t('vSummarySelf')) + '</div><div class="v">' + (intact ? '<span class="tag ok">' + esc(t('pass')) + '</span>' : '<span class="tag bad">' + esc(t('fail')) + '</span>') + '</div></div>' +
+    '</div><div class="checksum">' + esc(t('vChecksumPrefix')) + esc(d.checksum) + '</div>';
+}
 function parseVoucherText(text){
   let d;
   try { d = JSON.parse(text); }
-  catch (e) { $('vStatus').textContent = 'JSON 解析失败：' + e.message; return; }
-  if (!d || !Array.isArray(d.files) || !d.checksum){ $('vStatus').textContent = '凭证缺少 files 或 checksum 字段'; return; }
+  catch (e) { $('vStatus').textContent = t('errJsonParse', {msg: e.message}); return; }
+  if (!d || !Array.isArray(d.files) || !d.checksum){ $('vStatus').textContent = t('errVoucherFields'); return; }
   const calc = manifestChecksum(d.files);
   const intact = calc === d.checksum;
   voucher = d; vFiles = [];
-  $('vStatus').textContent = intact ? '凭证已载入，自校验通过' : '警告：凭证自校验不通过（文件清单与声明核对号不符）';
-  $('vSummary').innerHTML =
-    '<div class="stats">' +
-    '<div class="stat"><div class="k">移交编号</div><div class="v">' + esc(d.transfer_no || '—') + '</div></div>' +
-    '<div class="stat"><div class="k">移交日期</div><div class="v">' + esc(d.date || '—') + '</div></div>' +
-    '<div class="stat"><div class="k">交件 / 接收</div><div class="v">' + esc(d.from || '—') + ' → ' + esc(d.to || '—') + '</div></div>' +
-    '<div class="stat"><div class="k">凭证自校验</div><div class="v">' + (intact ? '<span class="tag ok">通过</span>' : '<span class="tag bad">不通过</span>') + '</div></div>' +
-    '</div><div class="checksum">凭证整体核对号：' + esc(d.checksum) + '</div>';
+  $('vStatus').textContent = intact ? t('vStatusIntact') : t('vStatusBad');
+  renderVoucherSummary();
   $('vResult').innerHTML = '';
-  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">凭证已载入，请选择要核验的本地文件</td></tr>';
+  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">' + esc(t('vBodyReady')) + '</td></tr>';
 }
 function verifyPrefixes(){
   return {
@@ -493,7 +646,7 @@ function alignVerifyRel(rel, prefix, addPrefix){
   return rel;
 }
 async function addVerifyFiles(list, dropFirst){
-  if (!voucher){ $('vStatus').textContent = '请先载入交件方凭证'; return; }
+  if (!voucher){ $('vStatus').textContent = t('errLoadVoucherFirst'); return; }
   const files = Array.from(list || []);
   if (!files.length) return;
   const {prefix, addPrefix} = verifyPrefixes();
@@ -520,25 +673,24 @@ function renderVerify(){
   const rows = paths.map(p => {
     const v = byPath.get(p), l = local.get(p);
     let status, cls, note;
-    if (!l){ status = '本地缺失'; cls = 'bad'; missing++; note = '凭证有，本地未选到'; }
-    else if (!v){ status = '凭证未列'; cls = 'warn'; extra++; note = '本地多出'; }
-    else if (v.sha256 === l.sha256){ status = '一致'; cls = 'ok'; same++; note = '逐字节一致'; }
-    else { status = '内容不符'; cls = 'bad'; diff++; note = '指纹不一致'; }
+    if (!l){ status = t('stMissing'); cls = 'bad'; missing++; note = t('noteMissing'); }
+    else if (!v){ status = t('stExtra'); cls = 'warn'; extra++; note = t('noteExtra'); }
+    else if (v.sha256 === l.sha256){ status = t('stMatch'); cls = 'ok'; same++; note = t('noteMatch'); }
+    else { status = t('stDiff'); cls = 'bad'; diff++; note = t('noteDiff'); }
     return {p, status, cls, note, vs: v ? v.sha256 : '', ls: l ? l.sha256 : '', size: l ? l.size : (v ? v.size : null)};
   });
   const localOnly = vFiles.slice().sort((a,b)=>pathCmp(a.rel_path,b.rel_path));
   const localCk = localOnly.length ? manifestChecksum(localOnly) : '';
   const allOk = !!voucher.checksum && localCk === voucher.checksum && diff === 0 && missing === 0 && extra === 0;
   const reasons = [];
-  if (diff) reasons.push('内容不符 ' + diff + ' 件');
-  if (missing) reasons.push('本地缺失 ' + missing + ' 件');
-  if (extra) reasons.push('凭证未列 ' + extra + ' 件');
-  if (localCk !== voucher.checksum) reasons.push('整体核对号不一致');
+  if (diff) reasons.push(t('reasonDiff', {n: diff}));
+  if (missing) reasons.push(t('reasonMissing', {n: missing}));
+  if (extra) reasons.push(t('reasonExtra', {n: extra}));
+  if (localCk !== voucher.checksum) reasons.push(t('reasonChecksum'));
   $('vResult').innerHTML =
     '<div class="result ' + (allOk ? 'ok' : 'bad') + '">' +
-    '<b>' + (allOk ? '核验通过：整体核对号一致，逐件字节未变' : '核验未通过：' + (reasons.join('、') || '存在差异')) + '</b><br>' +
-    '<span class="meta">一致 ' + same + ' 件 · 内容不符 ' + diff + ' 件 · 本地缺失 ' + missing + ' 件 · 凭证未列 ' + extra +
-    ' 件 · 本地计算整体核对号 ' + esc(localCk || '—') + '</span></div>';
+    '<b>' + (allOk ? esc(t('verifyPass')) : esc(t('verifyFail', {reasons: reasons.join('、') || t('reasonGeneric')}))) + '</b><br>' +
+    '<span class="meta">' + esc(t('resultLine', {same, diff, missing, extra, ck: localCk || '—'})) + '</span></div>';
   $('vBody').innerHTML = rows.map(r =>
     '<tr><td class="path">' + esc(r.p) + '</td><td><span class="tag ' + r.cls + '">' + r.status + '</span></td>' +
     '<td class="mono">' + esc(r.vs || '—') + '</td><td class="mono">' + esc(r.ls || '—') + '</td><td>' + fmtSize(r.size) + '</td></tr>'
@@ -555,6 +707,7 @@ function switchTab(mode){
 $('tabGen').onclick = () => switchTab('gen');
 $('tabVerify').onclick = () => switchTab('verify');
 $('btnDemo').onclick = loadDemo;
+$('btnLang').onclick = () => applyLang(curLang === 'zh' ? 'en' : 'zh');
 $('gNo').value = autoNo(); $('gDate').value = todayStr();
 
 $('btnPickFiles').onclick = () => $('fGen').click();
@@ -571,7 +724,8 @@ $('btnClearGen').onclick = () => { genRows = []; $('gPrefix').value = ''; $('gen
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
 $('btnPrintGen').onclick = () => {
-  $('printMeta').textContent = APP_NAME + ' ' + APP_VERSION + '　|　打印时间：' + new Date().toLocaleString('zh-CN', {hour12:false}) + '　|　本清单整体核对号：' + (manifestChecksum(genRows) || '—');
+  $('printMeta').textContent = t('appName') + ' ' + APP_VERSION + '　|　' + t('printTime') + '：' +
+    new Date().toLocaleString(curLang === 'zh' ? 'zh-CN' : 'en-GB', {hour12:false}) + '　|　' + t('printChecksum') + '：' + (manifestChecksum(genRows) || '—');
   window.print();
 };
 function bindDrop(id, cb){
@@ -604,10 +758,11 @@ $('btnClearVerify').onclick = () => {
   vFiles = [];
   $('vPrefix').value = ''; $('vAddPrefix').value = '';
   $('vResult').innerHTML = '';
-  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">请先载入凭证，再选择本地文件</td></tr>';
+  $('vBody').innerHTML = '<tr><td colspan="5" class="meta">' + esc(t('vBodyInit')) + '</td></tr>';
 };
-$('btnPrintVerify').onclick = () => { if (voucher) window.print(); else $('vStatus').textContent = '请先载入凭证'; };
+$('btnPrintVerify').onclick = () => { if (voucher) window.print(); else $('vStatus').textContent = t('errLoadVoucherFirst'); };
 renderGen();
+applyLang(detectLang());
 </script>
 </body>
 </html>

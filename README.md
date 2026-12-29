@@ -2,7 +2,7 @@
 
 A **single-file, zero-dependency, offline** browser tool for handing over electronic files with verifiable integrity. The sender generates a handover checklist and a JSON voucher; the receiver recomputes every hash and checks that the files arrived byte-for-byte unchanged. Built for desktop workflows — double-click the HTML file, no install, no sign-up, no network access, free to use.
 
-> Version `v1.0.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
+> Version `v1.1.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
 > The distributed single file `电子文件移交清单.html` is byte-for-byte identical to `index.html`.
 
 ![Cover](assets/cover_en.png)
@@ -25,6 +25,8 @@ This tool does both in one pass: pick a folder and you get a complete, auto-gene
 
 ## Quick start
 
+**Interface language:** Chinese and English. The page follows your browser language automatically; switch anytime with the `EN / 中文` button at the top right. No language preference is stored (no localStorage).
+
 1. Open `index.html` in a desktop browser.
 2. **Sender (generate)**: fill in transfer number, date, sender, receiver → select the folder → check the manifest checksum → print / save as PDF for both signatures, and export the JSON voucher to send to the receiver.
 3. **Receiver (verify)**: switch to the verification tab → load the JSON voucher → select the received folder → review per-file and overall results.
@@ -38,6 +40,10 @@ See [docs/使用说明.md](docs/使用说明.md) for detailed role-by-role instr
 
 In the verification tab, load `examples/sample_voucher.json` and select `examples/demo_pack/演示批次` — the result should be **verification passed** (expected manifest checksum: `089536313d21660df131681f9573cef24848a0e31ae470b245a3d020ff398b9d`). To see tamper detection, change one character in any of the three files and verify again: it should report **1 content mismatch** and a manifest checksum mismatch.
 
+The demo paths are intentionally Chinese (fictional data); the checksum is computed from the actual relative paths, so switching the interface language does not change it.
+
+![Real English UI with demo data](assets/ui_en_generate.png)
+
 | Card | What it shows |
 |---|---|
 | ![1](assets/card1_en.png) | Auto-generated directory from a selected folder |
@@ -50,7 +56,7 @@ In the verification tab, load `examples/sample_voucher.json` and select `example
 |---|---|
 | Per-file hash | SHA-256 of the raw file bytes (64 lowercase hex characters) |
 | Manifest checksum | Sort entries by relative path ascending; join lines as `relative_path|SHA-256` with `\n`; take SHA-256 of the UTF-8 bytes |
-| Voucher version | `tool_version: "1.0.0"` — informational only, not part of the manifest checksum |
+| Voucher version | `tool_version: "1.1.0"` — informational only, not part of the manifest checksum |
 | Paths | Forward slashes `/`; selecting a whole folder keeps the top-level folder name. Path-prefix strip / add + align tools are available only when the two sides use different path bases |
 | Flags | Only evidence-level anomalies (zero byte, read failure) are flagged; everything else is `ok` |
 | Sign-off | Sender signature, receiver signature, and signature date |
@@ -89,7 +95,8 @@ Covers SHA-256 standard vectors, manifest checksum, full generate/export/verify 
 
 - GitHub repository: https://github.com/Admin1013/electronic-file-handover
 - Gitee repository: https://gitee.com/tai-yi-squad_0/electronic-file-handover
-- `v1.0.0` release (zip + standalone HTML): https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.0.0
+- `v1.1.0` release (zip + standalone HTML): https://github.com/Admin1013/electronic-file-handover/releases/tag/v1.1.0
+- Gitee mirror release: https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.1.0
 
 **Looking for real-world testers.** If you regularly hand over project deliverables, archive batches, audit materials, or offboarding files, try it on a real batch and open an Issue or Discussion with: what you used it for, which step felt awkward, and what is missing. Issues in English or Chinese are both welcome. Bug reports and usability feedback directly shape the next version.
 

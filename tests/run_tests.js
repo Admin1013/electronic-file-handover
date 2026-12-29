@@ -35,6 +35,7 @@ function makeEl(id) {
     classList: { toggle() {}, add() {}, remove() {} },
     querySelector() { return { style: { width: '' } }; },
     querySelectorAll() { return []; },
+    setAttribute(k, v) { this[k] = v; },
     addEventListener() {}, click() {}, focus() {}
   };
 }
@@ -42,15 +43,19 @@ const downloads = [];
 const alerts = [];
 const ctx = {
   console,
-  TextEncoder,
+  TextEncoder, URLSearchParams,
   Uint8Array, Uint32Array, DataView, ArrayBuffer, Math, Date, JSON, Map, Set, Number, String, Array, Object,
   setTimeout,
-  navigator: { clipboard: { writeText: async () => {} } },
+  navigator: { language: 'zh-CN', clipboard: { writeText: async () => {} } },
+  location: { search: '' },
   window: { print() {} },
   alert: m => alerts.push(m),
   document: {
+    documentElement: { lang: 'zh-CN' },
+    title: '',
     getElementById(id) { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); },
     createElement(tag) { return makeEl(tag); },
+    querySelectorAll() { return []; },
     body: { appendChild() {} }
   },
   URL: { createObjectURL: () => 'blob:stub', revokeObjectURL() {} },
@@ -334,12 +339,12 @@ async function main() {
   test('T22 抬头、页脚、版本号与版权标识一致，tool_version 不参与核对号', () => {
     const v = vm.runInContext('APP_VERSION', ctx);
     const name = vm.runInContext('APP_NAME', ctx);
-    assert.strictEqual(v, '1.0.0');
+    assert.strictEqual(v, '1.1.0');
     assert.strictEqual(name, '电子文件移交清单');
     assert.ok(HTML.includes('<title>' + name + '</title>'), '标题未同步');
-    assert.ok(HTML.includes('<h1>' + name + '</h1>'), '主抬头未同步');
+    assert.ok(HTML.includes('<h1 data-i18n="appName">' + name + '</h1>'), '主抬头未同步');
     assert.ok(HTML.includes('Copyright © 2026 数炼师老普. 保留所有权利。'), '顶部版权声明缺失');
-    assert.ok(HTML.includes(name + ' v' + v + ' · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权缺失');
+    assert.ok(HTML.includes(name + ' v{v} · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权模板缺失');
     assert.ok(HTML.includes('逐件 SHA-256 指纹 · 整体核对号 · 双方签收'), '抬头副标缺失');
     const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
     assert.strictEqual(sample.tool_version, v, '示例凭证版本未同步');
@@ -392,11 +397,52 @@ async function main() {
     const repo = 'https://gitee.com/tai-yi-squad_0/electronic-file-handover';
     const readme = fs.readFileSync(path.join(ROOT, 'README_CN.md'), 'utf8');
     assert.ok(readme.includes(repo), 'README_CN 缺仓库地址');
-    assert.ok(readme.includes(repo + '/releases/tag/v1.0.0'), 'README_CN 缺 Release 地址');
+    assert.ok(readme.includes(repo + '/releases/tag/v1.1.0'), 'README_CN 缺 Release 地址');
     assert.ok(readme.includes('[LICENSE](LICENSE)'), 'README_CN 缺许可证链接');
     const enReadme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     assert.ok(enReadme.includes('[Apache-2.0](LICENSE)'), '英文 README 缺许可证链接');
     assert.ok(enReadme.includes('https://github.com/Admin1013/electronic-file-handover'), '英文 README 缺 GitHub 地址');
+  });
+
+  /* T26 中英双语：字典键完整、切换生效、零 localStorage */
+  test('T26 中英双语字典完整、可一键切换且不写本地存储', () => {
+    const I18N = vm.runInContext('I18N', ctx);
+    const zhKeys = Object.keys(I18N.zh).sort();
+    const enKeys = Object.keys(I18N.en).sort();
+    assert.deepStrictEqual(enKeys, zhKeys, '中英字典键不一致');
+    for (const k of zhKeys) {
+      assert.ok(I18N.zh[k] && I18N.en[k], '空文案: ' + k);
+    }
+    const used = [...HTML.matchAll(/data-i18n(?:-html|-ph)?="([^"]+)"/g)].map(m => m[1]);
+    for (const k of used) assert.ok(zhKeys.includes(k), '页面引用了未定义文案键: ' + k);
+    assert.ok(!/\b(?:localStorage|sessionStorage)\b\s*[.\[]/.test(HTML), '不应读写本地存储');
+    ctx.applyLang('en');
+    assert.strictEqual(vm.runInContext('curLang', ctx), 'en');
+    assert.strictEqual(ctx.document.documentElement.lang, 'en');
+    assert.strictEqual(ctx.t('appName'), 'Electronic File Handover Checklist');
+    assert.strictEqual($('btnLang').textContent, '中文');
+    ctx.loadDemo();
+    assert.ok($('sFlag').textContent.includes('files'), '英文模式件数单位未切换');
+    assert.ok($('genBody').innerHTML.includes('Remove'), '英文模式表格操作列未切换');
+    assert.ok($('genBody').innerHTML.includes('演示批次/目录A/资料_01.txt'), '演示路径不应随界面语言变化');
+    ctx.applyLang('zh');
+    assert.strictEqual(vm.runInContext('curLang', ctx), 'zh');
+    assert.strictEqual(ctx.t('appName'), '电子文件移交清单');
+    assert.strictEqual($('btnLang').textContent, 'EN');
+  });
+
+  /* T27 英文模式核验结论与核对号口径一致 */
+  await testAsync('T27 英文模式下核验通过与篡改检出一致，核对号不受界面语言影响', async () => {
+    const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
+    ctx.applyLang('en');
+    ctx.parseVoucherText(JSON.stringify(sample));
+    await ctx.addVerifyFiles(demoFiles(), false);
+    assert.ok($('vResult').innerHTML.includes('Verification passed'), '英文模式核验通过文案缺失');
+    assert.ok($('vResult').innerHTML.includes(sample.checksum), '英文模式核对号显示异常');
+    await ctx.addVerifyFiles([makeFile('演示批次/目录A/资料_01.txt', '虚构演示内容-甲X')], false);
+    assert.ok($('vResult').innerHTML.includes('1 content mismatch'), '英文模式篡改检出文案缺失');
+    assert.ok($('vResult').innerHTML.includes('manifest checksum mismatch'), '英文模式核对号不一致文案缺失');
+    ctx.applyLang('zh');
   });
 
   /* 汇总 */
