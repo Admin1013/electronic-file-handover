@@ -2,7 +2,7 @@
 
 A **single-file, zero-dependency, offline** browser tool for handing over electronic files with verifiable integrity. The sender generates a handover checklist and a JSON voucher; the receiver recomputes every hash and checks that the files arrived byte-for-byte unchanged. Built for desktop workflows — double-click the HTML file, no install, no sign-up, no network access, free to use.
 
-> Version `v1.0.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](../LICENSE).
+> Version `v1.0.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
 > The distributed single file `电子文件移交清单.html` is byte-for-byte identical to `index.html`.
 
 ![Cover](assets/cover_en.png)
@@ -29,7 +29,7 @@ This tool does both in one pass: pick a folder and you get a complete, auto-gene
 2. **Sender (generate)**: fill in transfer number, date, sender, receiver → select the folder → check the manifest checksum → print / save as PDF for both signatures, and export the JSON voucher to send to the receiver.
 3. **Receiver (verify)**: switch to the verification tab → load the JSON voucher → select the received folder → review per-file and overall results.
 
-See [docs/使用说明.md](../docs/使用说明.md) for detailed role-by-role instructions (currently in Chinese).
+See [docs/使用说明.md](docs/使用说明.md) for detailed role-by-role instructions (currently in Chinese).
 
 ## 1-minute demo (fictional sample data included)
 
