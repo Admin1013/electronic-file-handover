@@ -256,7 +256,7 @@ const I18N = {
   zh: {
     appName: '电子文件移交清单',
     subtitle: '逐件 SHA-256 指纹 · 门禁预检 · 本批去重 · 双方签收（电脑端浏览器离线可用）',
-    notice: '<b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间、指纹与预检标签，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。<b>预检口径：</b>只判容器与字节可解析（空文件、损坏、改后缀、加密、编码异常），内容可读性仍需人工打开确认；安全性（查毒等）需外部核验。',
+    notice: '<b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间、指纹与预检标签，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。<b>预检定位：辅助初筛</b>——只判容器与字节可解析（空文件、损坏、改后缀、加密、编码异常、批内重复），标出来供人工点开确认，不拦截、不代删；内容可读性仍需人工打开确认；安全性（查毒等）需外部核验；判不了的一律放行（宁可漏标、不可误标）。',
     tabGen: '① 生成移交清单（交件方）', tabVerify: '② 核验移交（接收方）', btnDemo: '载入虚构演示样例',
     hTransferInfo: '移交信息', lblNo: '移交编号', phNo: '如 TR-20261228-1646-3F2A', lblDate: '移交日期',
     lblFrom: '交件人', lblTo: '接收人', phPerson: '姓名 / 单位', lblBatch: '批次 / 目录说明',
@@ -317,7 +317,7 @@ const I18N = {
   en: {
     appName: 'Electronic File Handover Checklist',
     subtitle: 'Per-file SHA-256 · Gate preflight · In-batch dedup · Dual sign-off (desktop browser, offline)',
-    notice: '<b>Computed locally, never uploaded:</b> all file hashes, gate-preflight flags and the manifest checksum are calculated in your browser. Read-only: originals are never modified. No network requests, no external scripts. The exported JSON voucher contains metadata and preflight flags only (filenames, relative paths, sizes, modification times, hashes) — never file contents. <b>Preflight scope:</b> container/byte-level parseability only (empty, corrupt, renamed extension, encrypted, encoding); human review is still required for content readability; security scanning (antivirus) must be done externally.',
+    notice: '<b>Computed locally, never uploaded:</b> all file hashes, gate-preflight flags and the manifest checksum are calculated in your browser. Read-only: originals are never modified. No network requests, no external scripts. The exported JSON voucher contains metadata and preflight flags only (filenames, relative paths, sizes, modification times, hashes) — never file contents. <b>Preflight is an assistive first-pass screen:</b> container/byte-level parseability only (empty, corrupt, renamed extension, encrypted, encoding, in-batch duplicates) — flagged items are for human review, never blocked or auto-deleted; human review is still required for content readability; security scanning (antivirus) must be done externally; indeterminate cases pass silently (flag sparingly, never mislabel).',
     tabGen: '1. Generate checklist (Sender)', tabVerify: '2. Verify handover (Receiver)', btnDemo: 'Load fictional demo',
     hTransferInfo: 'Handover information', lblNo: 'Transfer no.', phNo: 'e.g. TR-20261228-1646-3F2A', lblDate: 'Handover date',
     lblFrom: 'Sender', lblTo: 'Receiver', phPerson: 'Name / organization', lblBatch: 'Batch / folder note',
