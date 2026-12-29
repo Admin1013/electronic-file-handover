@@ -689,6 +689,32 @@ async function main() {
     $('btnClearGen').onclick();
   });
 
+  /* T42 空文件不成重复组：零字节哈希恒同，但已标 EMPTY_OR_CORRUPT，不制造假重复 */
+  await testAsync('T42 空文件不成组：多个空文件不进重复组简表，正常重复仍成组', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([
+      makeBinFile('空1.txt', new Uint8Array(0)),
+      makeBinFile('空2.txt', new Uint8Array(0)),
+      makeBinFile('空3.txt', new Uint8Array(0)),
+      makeBinFile('实重1.txt', enc.encode('真实内容')),
+      makeBinFile('实重2.txt', enc.encode('真实内容'))
+    ], false);
+    const rows = get('genRows');
+    for (const r of rows) {
+      if (r.rel_path.startsWith('空')) {
+        assert.strictEqual(r.status, 'EMPTY_OR_CORRUPT');
+        assert.strictEqual(r.dup_group_id, '', '空文件不应有重复组号');
+        assert.strictEqual(r.duplicate_of, '');
+      }
+    }
+    const dups = rows.filter(r => r.status === 'DUP_COPY');
+    assert.strictEqual(dups.length, 1, '只有真实内容重复的一件应为 DUP_COPY');
+    assert.strictEqual(dups[0].dup_group_id, crypto.createHash('sha256').update('真实内容', 'utf8').digest('hex').slice(0, 8).toUpperCase());
+    assert.ok($('dupBody').innerHTML.includes('实重'), '简表只含真实重复组');
+    assert.ok(!$('dupBody').innerHTML.toUpperCase().includes('E3B0C442'), '空串哈希组不应出现');
+    $('btnClearGen').onclick();
+  });
+
   /* 汇总 */
   const pass = results.filter(r => r.ok).length;
   console.log('\n电子文件移交清单 · 测试报告');

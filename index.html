@@ -105,10 +105,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 <div class="wrap">
 <header>
   <h1 data-i18n="appName">电子文件移交清单</h1>
-  <p class="sub" data-i18n="subtitle">逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）</p>
+  <p class="sub" data-i18n="subtitle">逐件 SHA-256 指纹 · 门禁预检 · 本批去重 · 双方签收（电脑端浏览器离线可用）</p>
   <div class="notice" data-i18n-html="notice">
-    <b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。
-    导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。
+    <b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。
+    <b>预检定位：辅助初筛</b>——只判容器与字节可解析，标出来供人工点开确认，不拦截、不代删；内容可读性仍需人工打开确认；安全性（查毒等）需外部核验。
   </div>
   <div class="tabs">
     <button class="tab active" id="tabGen" type="button" data-i18n="tabGen">① 生成移交清单（交件方）</button>
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
     <h2 data-i18n="hFiles">待移交文件</h2>
     <div class="drop noprint" id="dropGen" data-i18n-html="dropGen">
       <b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br>
-      <span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>
+      <span class="hint">只读计算指纹与门禁预检，不修改、不移动任何原件；支持分批追加。</span>
     </div>
     <div class="row noprint">
       <input id="fGen" type="file" multiple class="hidden">
@@ -262,7 +262,7 @@ const I18N = {
     lblFrom: '交件人', lblTo: '接收人', phPerson: '姓名 / 单位', lblBatch: '批次 / 目录说明',
     phBatch: '可选，如某批次资料', lblNote: '备注（可选）', phNote: '如交接地点、封存方式、异常说明',
     hFiles: '待移交文件',
-    dropGen: '<b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br><span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>',
+    dropGen: '<b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br><span class="hint">只读计算指纹与门禁预检，不修改、不移动任何原件；支持分批追加。</span>',
     btnPickFiles: '选择文件', btnPickDir: '选择文件夹', btnClearGen: '清空清单',
     kCount: '文件数', kSize: '总大小', kFlag: '门禁预警', kChecksum: '整体核对号',
     kScan: '扫描总计', kPass: '首现通过', kDup: '本批重复待定', kSave: '重复占用可省',
@@ -323,7 +323,7 @@ const I18N = {
     lblFrom: 'Sender', lblTo: 'Receiver', phPerson: 'Name / organization', lblBatch: 'Batch / folder note',
     phBatch: 'Optional, e.g. project archive batch', lblNote: 'Note (optional)', phNote: 'e.g. handover venue, sealing method, exceptions',
     hFiles: 'Files to hand over',
-    dropGen: '<b>Drop files here</b>, or use the buttons below (multi-select or whole folder)<br><span class="hint">Read-only hashing: originals are never modified or moved; files can be added in batches.</span>',
+    dropGen: '<b>Drop files here</b>, or use the buttons below (multi-select or whole folder)<br><span class="hint">Read-only hashing and gate preflight: originals are never modified or moved; files can be added in batches.</span>',
     btnPickFiles: 'Select files', btnPickDir: 'Select folder', btnClearGen: 'Clear list',
     kCount: 'Files', kSize: 'Total size', kFlag: 'Gate warnings', kChecksum: 'Manifest checksum',
     kScan: 'Files scanned', kPass: 'First-pass OK', kDup: 'Duplicates pending', kSave: 'Dedup savings',
@@ -660,7 +660,9 @@ function applyDedupAndStatus(rows){
     r.status = statusFromFlags(r.flags);
     r.dup_group_id = '';
     r.duplicate_of = '';
-    if (r.sha256){
+    /* 空文件内容恒同（同一空串哈希），已由 EMPTY_OR_CORRUPT 标注，不进重复组——初筛不制造假重复 */
+    const emptyLike = (r.flags || []).indexOf('EMPTY_OR_CORRUPT') >= 0;
+    if (r.sha256 && !emptyLike){
       const g = byHash.get(r.sha256);
       if (!g){ byHash.set(r.sha256, {first: r}); }
       else {
@@ -785,7 +787,7 @@ function renderGen(){
     const canon = list[0].duplicate_of;
     return '<tr><td class="mono">' + esc(list[0].dup_group_id) + '</td><td>' + list.length + '</td><td>' +
       fmtSize(list.reduce((s,r) => s + (r.size || 0), 0)) + '</td><td class="path">' + esc(canon) + '</td><td class="path">' +
-      esc(list.map(r => r.rel_path).join('\n')) + '</td></tr>';
+      list.map(r => esc(r.rel_path)).join('<br>') + '</td></tr>';
   }).join('');
 }
 async function addGenFiles(list, dropFirst){
