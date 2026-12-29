@@ -29,10 +29,20 @@ async function testAsync(name, fn) {
 /* ---------- 轻量 DOM stub ---------- */
 const els = new Map();
 function makeEl(id) {
+  const classes = new Set();
   return {
     id, value: '', textContent: '', innerHTML: '', disabled: false,
     style: {}, dataset: {}, files: [], onclick: null, onchange: null,
-    classList: { toggle() {}, add() {}, remove() {} },
+    classList: {
+      toggle(c, force) {
+        const want = force === undefined ? !classes.has(c) : !!force;
+        if (want) classes.add(c); else classes.delete(c);
+        return want;
+      },
+      add(c) { classes.add(c); },
+      remove(c) { classes.delete(c); },
+      contains(c) { return classes.has(c); }
+    },
     querySelector() { return { style: { width: '' } }; },
     querySelectorAll() { return []; },
     setAttribute(k, v) { this[k] = v; },
@@ -43,7 +53,7 @@ const downloads = [];
 const alerts = [];
 const ctx = {
   console,
-  TextEncoder, URLSearchParams,
+  TextEncoder, TextDecoder, URLSearchParams,
   Uint8Array, Uint32Array, DataView, ArrayBuffer, Math, Date, JSON, Map, Set, Number, String, Array, Object,
   setTimeout,
   navigator: { language: 'zh-CN', clipboard: { writeText: async () => {} } },
@@ -87,6 +97,44 @@ const DEMO = [
   ['演示批次/目录B/资料_03.txt', '虚构演示内容-丙']
 ];
 const demoFiles = () => DEMO.map(([p, t]) => makeFile(p, t));
+function makeBinFile(relPath, bytes, mtime = '2026-12-28T09:00:00.000Z') {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  return {
+    name: relPath.split('/').pop(),
+    webkitRelativePath: relPath,
+    size: u8.length,
+    lastModified: Date.parse(mtime),
+    slice(off, end) {
+      const sub = u8.subarray(off, end);
+      return { arrayBuffer: async () => sub.buffer.slice(sub.byteOffset, sub.byteOffset + sub.byteLength) };
+    }
+  };
+}
+/* 构造单条目最小 ZIP：mode='ok'|'corrupt'(无EOCD)|'badcd'(EOCD指向错) ；gpf bit0=1 表示加密 */
+function buildZip({ name = 'a.txt', gpf = 0, mode = 'ok' } = {}) {
+  const nb = new TextEncoder().encode(name);
+  const lfh = new Uint8Array(30 + nb.length);
+  const dvL = new DataView(lfh.buffer);
+  lfh.set([0x50, 0x4B, 0x03, 0x04], 0);
+  dvL.setUint16(6, gpf, true);
+  lfh.set(nb, 30);
+  const cdOff = lfh.length;
+  const cd = new Uint8Array(46 + nb.length);
+  const dvC = new DataView(cd.buffer);
+  cd.set([0x50, 0x4B, 0x01, 0x02], 0);
+  dvC.setUint16(8, gpf, true);
+  dvC.setUint16(28, nb.length, true);
+  dvC.setUint32(42, cdOff, true);
+  cd.set(nb, 46);
+  const eocd = new Uint8Array(22);
+  const dvE = new DataView(eocd.buffer);
+  eocd.set([0x50, 0x4B, 0x05, 0x06], 0);
+  dvE.setUint16(10, 1, true);
+  dvE.setUint32(12, cd.length, true);
+  dvE.setUint32(16, mode === 'badcd' ? cdOff + 1 : cdOff, true);
+  if (mode === 'corrupt') return new Uint8Array([...lfh, ...cd]);
+  return new Uint8Array([...lfh, ...cd, ...eocd]);
+}
 
 async function main() {
   /* T1 标准哈希向量 */
@@ -339,13 +387,13 @@ async function main() {
   test('T22 抬头、页脚、版本号与版权标识一致，tool_version 不参与核对号', () => {
     const v = vm.runInContext('APP_VERSION', ctx);
     const name = vm.runInContext('APP_NAME', ctx);
-    assert.strictEqual(v, '1.1.0');
+    assert.strictEqual(v, '1.2.0');
     assert.strictEqual(name, '电子文件移交清单');
     assert.ok(HTML.includes('<title>' + name + '</title>'), '标题未同步');
     assert.ok(HTML.includes('<h1 data-i18n="appName">' + name + '</h1>'), '主抬头未同步');
     assert.ok(HTML.includes('Copyright © 2026 数炼师老普. 保留所有权利。'), '顶部版权声明缺失');
     assert.ok(HTML.includes(name + ' v{v} · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权模板缺失');
-    assert.ok(HTML.includes('逐件 SHA-256 指纹 · 整体核对号 · 双方签收'), '抬头副标缺失');
+    assert.ok(HTML.includes('逐件 SHA-256 指纹 · 门禁预检 · 本批去重'), '抬头副标缺失');
     const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
     assert.strictEqual(sample.tool_version, v, '示例凭证版本未同步');
     assert.strictEqual(sample.checksum, ctx.manifestChecksum(sample.files), '示例凭证核对号不应受版本字段影响');
@@ -397,7 +445,7 @@ async function main() {
     const repo = 'https://gitee.com/tai-yi-squad_0/electronic-file-handover';
     const readme = fs.readFileSync(path.join(ROOT, 'README_CN.md'), 'utf8');
     assert.ok(readme.includes(repo), 'README_CN 缺仓库地址');
-    assert.ok(readme.includes(repo + '/releases/tag/v1.1.0'), 'README_CN 缺 Release 地址');
+    assert.ok(readme.includes(repo + '/releases/tag/v1.2.0'), 'README_CN 缺 Release 地址');
     assert.ok(readme.includes('[LICENSE](LICENSE)'), 'README_CN 缺许可证链接');
     const enReadme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     assert.ok(enReadme.includes('[Apache-2.0](LICENSE)'), '英文 README 缺许可证链接');
@@ -443,6 +491,184 @@ async function main() {
     assert.ok($('vResult').innerHTML.includes('1 content mismatch'), '英文模式篡改检出文案缺失');
     assert.ok($('vResult').innerHTML.includes('manifest checksum mismatch'), '英文模式核对号不一致文案缺失');
     ctx.applyLang('zh');
+  });
+
+  /* T28 门禁预检：空文件 */
+  await testAsync('T28 空文件：EMPTY_OR_CORRUPT，哈希与核对号照常生成', async () => {
+    ctx.loadDemo(); $('btnClearGen').onclick();
+    await ctx.addGenFiles([makeBinFile('空文件.txt', new Uint8Array(0))], false);
+    const row = get('genRows')[0];
+    assert.ok(row.flags.includes('EMPTY_OR_CORRUPT'), '空文件未标 EMPTY_OR_CORRUPT');
+    assert.strictEqual(row.status, 'EMPTY_OR_CORRUPT');
+    assert.strictEqual(row.sha256, crypto.createHash('sha256').update('', 'utf8').digest('hex'));
+    assert.ok($('sChecksum').textContent.length === 64, '空文件仍应参与核对号');
+    assert.ok($('sFlag').textContent.includes('1'), '门禁预警计数应为 1');
+    $('btnClearGen').onclick();
+  });
+
+  /* T29 门禁预检：改后缀（zip 内容伪装 .xls） */
+  await testAsync('T29 格式不符：PK 头 zip 伪装 .xls → EXT_MISMATCH；正常 zip → PASS', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([makeBinFile('假流水.xls', buildZip({ name: 'a.txt' })), makeBinFile('正常.zip', buildZip({ name: 'b.txt' }))], false);
+    const rows = get('genRows');
+    const fake = rows.find(r => r.rel_path === '假流水.xls');
+    const ok = rows.find(r => r.rel_path === '正常.zip');
+    assert.ok(fake.flags.includes('EXT_MISMATCH'), '改后缀未检出 EXT_MISMATCH');
+    assert.strictEqual(ok.flags.length, 0, '正常 zip 不应误标: ' + JSON.stringify(ok.flags));
+    assert.strictEqual(ok.status, 'PASS');
+    $('btnClearGen').onclick();
+  });
+
+  /* T30 门禁预检：容器损坏 */
+  await testAsync('T30 容器损坏：PK 头但 EOCD 缺失/指向错误 → EMPTY_OR_CORRUPT', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([makeBinFile('截断.zip', buildZip({ mode: 'corrupt' })), makeBinFile('目录错.zip', buildZip({ mode: 'badcd' }))], false);
+    for (const r of get('genRows')) {
+      assert.ok(r.flags.includes('EMPTY_OR_CORRUPT'), r.rel_path + ' 未判损坏: ' + JSON.stringify(r.flags));
+      assert.strictEqual(r.status, 'EMPTY_OR_CORRUPT');
+    }
+    $('btnClearGen').onclick();
+  });
+
+  /* T31 门禁预检：Office OLE2 加密 */
+  await testAsync('T31 加密检出：OLE2 头含 EncryptedPackage → ENCRYPTED', async () => {
+    $('btnClearGen').onclick();
+    const head = [0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1];
+    const enc = 'EncryptedPackage'.split('').flatMap(c => [c.charCodeAt(0), 0]);
+    await ctx.addGenFiles([makeBinFile('加密文档.xlsx', new Uint8Array([...head, ...enc, ...new Array(64).fill(0)]))], false);
+    const r = get('genRows')[0];
+    assert.ok(r.flags.includes('ENCRYPTED'), 'OLE2 加密未检出');
+    assert.strictEqual(r.status, 'ENCRYPTED');
+    $('btnClearGen').onclick();
+  });
+
+  /* T32 门禁预检：ZIP 条目加密标志位 */
+  await testAsync('T32 加密检出：ZIP 中央目录条目加密位 → ENCRYPTED', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([makeBinFile('加密包.xlsx', buildZip({ name: 'a.txt', gpf: 1 }))], false);
+    const r = get('genRows')[0];
+    assert.ok(r.flags.includes('ENCRYPTED'), 'ZIP 加密位未检出');
+    assert.strictEqual(r.flags.filter(f => f === 'EMPTY_OR_CORRUPT').length, 0, '加密包不应误判损坏');
+    $('btnClearGen').onclick();
+  });
+
+  /* T33 门禁预检：PDF /Encrypt（小文件全文扫描） */
+  await testAsync('T33 加密检出：PDF 尾部 /Encrypt → ENCRYPTED', async () => {
+    $('btnClearGen').onclick();
+    const pdf = new TextEncoder().encode('%PDF-1.4\n1 0 obj\nendobj\ntrailer\n/Encrypt 2 0 R\n%%EOF');
+    await ctx.addGenFiles([makeBinFile('加密.pdf', pdf)], false);
+    assert.ok(get('genRows')[0].flags.includes('ENCRYPTED'), 'PDF /Encrypt 未检出');
+    const pdfOk = new TextEncoder().encode('%PDF-1.4\n1 0 obj\nendobj\ntrailer\n/Root 1 0 R\n%%EOF');
+    await ctx.addGenFiles([makeBinFile('正常.pdf', pdfOk)], false);
+    assert.strictEqual(get('genRows').find(r => r.rel_path === '正常.pdf').flags.length, 0, '正常 PDF 不应误标');
+    $('btnClearGen').onclick();
+  });
+
+  /* T34 门禁预检：编码需确认（GBK 字节流 .csv，仅 flags 不影响 status） */
+  await testAsync('T34 编码需确认：GBK 字节流 .csv → ENCODING_UNKNOWN 且 status 仍 PASS', async () => {
+    $('btnClearGen').onclick();
+    const gbk = new Uint8Array([0xD6, 0xD0, 0xCE, 0xC4, 0x2C, 0x31, 0x0D, 0x0A]); /* 「中文,1」GBK */
+    await ctx.addGenFiles([makeBinFile('名单.csv', gbk)], false);
+    const r = get('genRows')[0];
+    assert.ok(r.flags.includes('ENCODING_UNKNOWN'), 'GBK 未标编码需确认');
+    assert.strictEqual(r.status, 'PASS', '编码提示不应改变 status');
+    $('btnClearGen').onclick();
+  });
+
+  /* T35 门禁预检：正常文本/演示件 → PASS 且老接口 flag 为空 */
+  await testAsync('T35 正常件：演示 txt 全部 PASS', async () => {
+    await ctx.addGenFiles(demoFiles(), false);
+    for (const r of get('genRows')) {
+      assert.strictEqual(r.status, 'PASS');
+      assert.strictEqual(r.flags.length, 0);
+    }
+  });
+
+  /* T36 精确去重：字典序基准件、组号=哈希前 8 位、duplicate_of、可省体积 */
+  await testAsync('T36 批内去重：同内容三件 → 首现 PASS + 两件 DUP_COPY，组号/基准件/可省体积正确', async () => {
+    $('btnClearGen').onclick();
+    const content = '同内容重复文件';
+    const files = ['批次/b_副本.docx', '批次/a_正本.docx', '批次/c_副本2.docx']
+      .map(p => makeBinFile(p, new TextEncoder().encode(content)));
+    await ctx.addGenFiles(files, false);
+    const rows = get('genRows');
+    const canon = rows.find(r => r.rel_path === '批次/a_正本.docx');
+    const dupes = rows.filter(r => r.rel_path !== '批次/a_正本.docx');
+    assert.strictEqual(canon.status, 'PASS', '字典序首件应为基准件 PASS');
+    assert.strictEqual(rows.filter(r => r.status === 'DUP_COPY').length, 2);
+    const gid = crypto.createHash('sha256').update(content, 'utf8').digest('hex').slice(0, 8).toUpperCase();
+    for (const d of dupes) {
+      assert.strictEqual(d.dup_group_id, gid);
+      assert.strictEqual(d.duplicate_of, '批次/a_正本.docx');
+    }
+    assert.strictEqual($('sSave').textContent, fmtDupSave(rows), '可省体积不符');
+    assert.ok(!$('dupBox').classList.contains('hidden'), '重复组简表应显示');
+    assert.ok($('dupBody').innerHTML.includes(gid), '简表应含组号');
+    downloads.length = 0;
+    ctx.exportDupCsv();
+    assert.strictEqual(downloads.length, 1, '重复组简表未导出');
+    assert.ok(downloads[0].text.includes(gid) && downloads[0].text.includes('批次/a_正本.docx'));
+    $('btnClearGen').onclick();
+    assert.ok($('dupBox').classList.contains('hidden'), '清空后简表应隐藏');
+  });
+  function fmtDupSave(rows) {
+    const size = new TextEncoder().encode('同内容重复文件').length * 2;
+    return size < 1024 ? size + ' B' : (size/1024).toFixed(1) + ' KB';
+  }
+
+  /* T37 状态叠加：DUP_COPY 与 ENCRYPTED 共存（status 取最高级 ENCRYPTED，重复信息不丢） */
+  await testAsync('T37 状态叠加：加密 zip 两份 → status=ENCRYPTED 且第二件带重复组信息', async () => {
+    $('btnClearGen').onclick();
+    const files = ['批次/甲/加密包.xlsx', '批次/乙/加密包副本.xlsx'].map(p => makeBinFile(p, buildZip({ name: 'a.txt', gpf: 1 })));
+    await ctx.addGenFiles(files, false);
+    const [first, second] = get('genRows').slice().sort((a,b) => ctx.pathCmp(a.rel_path, b.rel_path));
+    assert.strictEqual(first.status, 'ENCRYPTED');
+    assert.strictEqual(second.status, 'ENCRYPTED', '加密优先级应高于 DUP_COPY');
+    assert.ok(second.dup_group_id && second.duplicate_of === first.rel_path, '第二件应保留重复组信息');
+    assert.strictEqual(second.dup_group_id, first.sha256.slice(0, 8).toUpperCase());
+    $('btnClearGen').onclick();
+  });
+
+  /* T38 老凭证兼容：v1.1.0 口径（flag 单值、无新字段）解析与核对号不变 */
+  test('T38 兼容：老凭证 flag 映射 flags、核对号与 v1.1.0 口径逐字节一致', () => {
+    const legacy = {
+      schema_version: '1.0', tool_version: '1.1.0',
+      checksum: crypto.createHash('sha256').update('演示批次/资料_01.txt|' + 'a'.repeat(64), 'utf8').digest('hex'),
+      files: [{ rel_path: '演示批次/资料_01.txt', sha256: 'a'.repeat(64), size: 10, mtime: '', flag: '零字节' }]
+    };
+    ctx.parseVoucherText(JSON.stringify(legacy));
+    assert.ok($('vStatus').textContent.includes('自校验通过'), '老凭证自校验应通过');
+    assert.strictEqual(JSON.stringify(voucherFile(0).flags), JSON.stringify(['EMPTY_OR_CORRUPT']), 'flag 应映射为 flags');
+    const same = [{ rel_path: 'x.txt', sha256: 'b'.repeat(64), size: 1, mtime: '', flag: '', status: 'PASS', flags: [], dup_group_id: '', duplicate_of: '' }];
+    const old = [{ rel_path: 'x.txt', sha256: 'b'.repeat(64), size: 1, mtime: '', flag: '' }];
+    assert.strictEqual(ctx.manifestChecksum(same), ctx.manifestChecksum(old), '新字段不得影响核对号');
+  });
+  function voucherFile(i) { return vm.runInContext('voucher', ctx).files[i]; }
+
+  /* T39 异常不中断：坏件与好件同批全登记 */
+  await testAsync('T39 异常不中断：空文件 + 损坏 zip + 正常件同批全部登记', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([
+      makeBinFile('空.txt', new Uint8Array(0)),
+      makeBinFile('坏.zip', buildZip({ mode: 'corrupt' })),
+      makeFile('好.txt', '正常内容')
+    ], false);
+    assert.strictEqual(get('genRows').length, 3, '异常件不应中断扫描');
+    assert.strictEqual($('sCount').textContent, 3);
+    assert.strictEqual(get('genRows').filter(r => r.status === 'PASS').length, 1);
+    $('btnClearGen').onclick();
+  });
+
+  /* T40 状态优先级与单件=批量同构 */
+  test('T40 status 优先级锁死：EMPTY_OR_CORRUPT > ENCRYPTED > EXT_MISMATCH > DUP_COPY > PASS', () => {
+    const sf = ctx.statusFromFlags;
+    assert.strictEqual(sf([]), 'PASS');
+    assert.strictEqual(sf(['EXT_MISMATCH']), 'EXT_MISMATCH');
+    assert.strictEqual(sf(['EXT_MISMATCH', 'ENCRYPTED']), 'ENCRYPTED');
+    assert.strictEqual(sf(['ENCRYPTED', 'EMPTY_OR_CORRUPT']), 'EMPTY_OR_CORRUPT');
+    assert.strictEqual(sf(['READ_FAIL']), 'EMPTY_OR_CORRUPT');
+    assert.strictEqual(sf(['ENCODING_UNKNOWN']), 'PASS', '编码提示不影响 status');
+    assert.ok(HTML.includes('addGenFiles(e.target.files, false)'), '单件与批量共用同一入口');
   });
 
   /* 汇总 */

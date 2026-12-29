@@ -1,5 +1,5 @@
 <!--
-  电子文件移交清单（免费通用版） v1.1.0
+  电子文件移交清单（免费通用版） v1.2.0
   Copyright © 2026 数炼师老普. 保留所有权利。
   English: Electronic File Handover Checklist · Copyright © 2026 数炼师老普 (Shulianshi Laopu)
   Licensed under Apache-2.0 (see LICENSE). 纯本地单文件工具 · 不联网、不上传 · 纸质签字版为正本
@@ -149,15 +149,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
     <div class="progress" id="barGen"><i></i></div>
 
     <div class="stats" id="genStats">
-      <div class="stat"><div class="k" data-i18n="kCount">文件数</div><div class="v" id="sCount">0</div></div>
+      <div class="stat"><div class="k" data-i18n="kScan">扫描总计</div><div class="v" id="sCount">0</div></div>
       <div class="stat"><div class="k" data-i18n="kSize">总大小</div><div class="v" id="sSize">0 B</div></div>
-      <div class="stat"><div class="k" data-i18n="kFlag">证据级异常</div><div class="v" id="sFlag">0 件</div></div>
+      <div class="stat"><div class="k" data-i18n="kPass">首现通过</div><div class="v" id="sPass">0</div></div>
+      <div class="stat"><div class="k" data-i18n="kDup">本批重复待定</div><div class="v" id="sDup">0</div></div>
+      <div class="stat"><div class="k" data-i18n="kFlag">门禁预警</div><div class="v" id="sFlag">0 件</div></div>
+      <div class="stat"><div class="k" data-i18n="kSave">重复占用可省</div><div class="v" id="sSave">0 B</div></div>
       <div class="stat"><div class="k" data-i18n="kChecksum">整体核对号</div><div class="v" id="sChecksum" style="font-family:Consolas,monospace;font-size:11px">—</div></div>
     </div>
     <div class="checksum" id="checksumBox"><span data-i18n="kChecksum">整体核对号</span>：<span id="ckText" data-i18n="noFilesYet">计算中或尚未添加文件</span></div>
     <div class="row noprint">
       <button class="btn" id="btnExportJson" type="button" data-i18n="btnExportJson">导出凭证 JSON</button>
       <button class="btn" id="btnExportCsv" type="button" data-i18n="btnExportCsv">导出明细 CSV</button>
+      <button class="btn hidden" id="btnExportDup" type="button" data-i18n="btnExportDup">导出重复组简表</button>
       <button class="btn primary" id="btnPrintGen" type="button" data-i18n="btnPrintGen">打印 / 存为 PDF</button>
       <label style="margin:0 0 0 auto"><span data-i18n="lblStripPrefix">路径前缀去除：</span><input id="gPrefix" type="text" style="width:120px" data-i18n-ph="phPrefix" placeholder="可选，如批次名/"></label>
       <button class="btn" id="btnAlignG" type="button" data-i18n="btnAlign">对齐路径</button>
@@ -169,9 +173,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
 
     <div class="tablewrap" style="margin-top:12px">
       <table>
-        <thead><tr><th data-i18n="thNo">序</th><th data-i18n="thPath">相对路径</th><th data-i18n="thSize">大小</th><th data-i18n="thMtime">修改时间</th><th data-i18n="thSha">SHA-256 指纹</th><th data-i18n="thFlag">标注</th><th class="noprint" data-i18n="thOp">操作</th></tr></thead>
+        <thead><tr><th data-i18n="thNo">序</th><th data-i18n="thPath">相对路径</th><th data-i18n="thSize">大小</th><th data-i18n="thMtime">修改时间</th><th data-i18n="thSha">SHA-256 指纹</th><th data-i18n="thFlag">准入预检</th><th class="noprint" data-i18n="thOp">操作</th></tr></thead>
         <tbody id="genBody"><tr><td colspan="7" class="meta" data-i18n="noFilesYet">尚未添加文件</td></tr></tbody>
       </table>
+    </div>
+
+    <div id="dupBox" class="hidden" style="margin-top:12px">
+      <h3 data-i18n="hDup" style="margin:0 0 8px;font-size:14px">重复组简表（本批内同内容文件，处置后请重跑一遍再出凭证）</h3>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th data-i18n="dupid">重复组号</th><th data-i18n="dupCount">份数</th><th data-i18n="dupSave">可省体积</th><th data-i18n="dupCanon">基准件（首现通过）</th><th data-i18n="dupPaths">涉及相对路径</th></tr></thead>
+          <tbody id="dupBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="sig">
@@ -227,13 +241,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   </div>
 </div>
 
-<footer data-i18n="footer">电子文件移交清单 v1.0.0 · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256</footer>
+<footer data-i18n="footer">电子文件移交清单 v1.2.0 · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256（预检状态与标签不参与核对号）</footer>
 </div>
 
 <script>
 /* 版本与版权标识：与页面顶部注释、页脚保持一致 */
 const APP_NAME = '电子文件移交清单';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 /* ---------------- 中英双语（默认跟随浏览器语言，可一键切换；不写 localStorage） ---------------- */
 /* 如需强制默认英文，把 DEFAULT_LANG 改为 'en'；如需强制中文改为 'zh'；'auto' 为跟随浏览器 */
@@ -241,8 +255,8 @@ const DEFAULT_LANG = 'auto';
 const I18N = {
   zh: {
     appName: '电子文件移交清单',
-    subtitle: '逐件 SHA-256 指纹 · 整体核对号 · 双方签收（电脑端浏览器离线可用）',
-    notice: '<b>本地计算，不上传：</b>所有文件指纹与整体核对号都在本机浏览器内计算，工具不联网、不保存文件内容。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间与指纹，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。',
+    subtitle: '逐件 SHA-256 指纹 · 门禁预检 · 本批去重 · 双方签收（电脑端浏览器离线可用）',
+    notice: '<b>本地计算，不上传：</b>所有文件指纹、门禁预检与整体核对号都在本机浏览器内计算，工具不联网、只读不改动任何原件。导出的凭证 JSON 仅含文件名、相对路径、大小、修改时间、指纹与预检标签，不含文件正文；对外传递前仍请按本单位口径确认文件名本身是否可外发。<b>预检口径：</b>只判容器与字节可解析（空文件、损坏、改后缀、加密、编码异常），内容可读性仍需人工打开确认；安全性（查毒等）需外部核验。',
     tabGen: '① 生成移交清单（交件方）', tabVerify: '② 核验移交（接收方）', btnDemo: '载入虚构演示样例',
     hTransferInfo: '移交信息', lblNo: '移交编号', phNo: '如 TR-20261228-1646-3F2A', lblDate: '移交日期',
     lblFrom: '交件人', lblTo: '接收人', phPerson: '姓名 / 单位', lblBatch: '批次 / 目录说明',
@@ -250,12 +264,20 @@ const I18N = {
     hFiles: '待移交文件',
     dropGen: '<b>把文件拖到这里</b>，或点击下方按钮添加（可多选、可选整个文件夹）<br><span class="hint">只读计算指纹，不修改、不移动任何原件；支持分批追加。</span>',
     btnPickFiles: '选择文件', btnPickDir: '选择文件夹', btnClearGen: '清空清单',
-    kCount: '文件数', kSize: '总大小', kFlag: '证据级异常', kChecksum: '整体核对号',
+    kCount: '文件数', kSize: '总大小', kFlag: '门禁预警', kChecksum: '整体核对号',
+    kScan: '扫描总计', kPass: '首现通过', kDup: '本批重复待定', kSave: '重复占用可省',
+    pfOk: '可接收', pfDup: '本批重复', pfEmpty: '空文件/损坏', pfMismatch: '格式不符',
+    pfEncrypt: '加密', pfReadFail: '读取失败', pfEncUnknown: '编码需确认',
+    hDup: '重复组简表（本批内同内容文件，处置后请重跑一遍再出凭证）',
+    dupid: '重复组号', dupCount: '份数', dupSave: '可省体积', dupCanon: '基准件（首现通过）', dupPaths: '涉及相对路径',
+    btnExportDup: '导出重复组简表', suffixDup: '_重复组简表.csv',
+    dupCsvHeader: '重复组号,哈希简码,重复份数,可省字节,基准件相对路径,涉及相对路径',
+    vFlagMismatch: '预检标签与凭证不符（凭证可能被改动）', stMatchFlagged: '一致（预检异常）',
     noFilesYet: '尚未添加文件', btnExportJson: '导出凭证 JSON', btnExportCsv: '导出明细 CSV',
     btnPrintGen: '打印 / 存为 PDF', lblStripPrefix: '路径前缀去除：', phPrefix: '可选，如批次名/',
     btnAlign: '对齐路径', voucherFallback: '凭证已生成；若浏览器未自动下载，请全选下方文本另存为 .json 文件',
     thNo: '序', thPath: '相对路径', thSize: '大小', thMtime: '修改时间', thSha: 'SHA-256 指纹',
-    thFlag: '标注', thOp: '操作', btnRemove: '移除',
+    thOp: '操作', btnRemove: '移除',
     sigTitle: '签收栏（纸质签字版为正本，电子件为存档快照）', sigFrom: '交件人签字',
     sigTo: '接收人签字', sigDate: '签收日期',
     hLoadVoucher: '载入交件方凭证', btnPickVoucher: '选择凭证 JSON',
@@ -266,12 +288,13 @@ const I18N = {
     lblAddPrefix: '补齐前缀：', phAddPrefix: '可选，如 演示批次/',
     thVerdict: '结论', thVSha: '凭证指纹', thLSha: '本地指纹',
     vBodyInit: '请先载入凭证，再选择本地文件', btnPrintVerify: '打印核验记录', btnClearVerify: '清空核验结果',
-    footer: '电子文件移交清单 v{v} · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256',
+    footer: '电子文件移交清单 v{v} · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256（预检状态与标签不参与核对号）',
     itemUnit: '件', flagZero: '零字节', flagReadFail: '读取失败',
+    thFlag: '准入预检',
     statusAdded: '已添加/更新 {n} 件', statusDemoLoaded: '已载入虚构演示样例（3 件）',
     errPickFiles: '请先添加文件', statusVoucherDone: '凭证已生成（{n} 件）',
     suffixVoucher: '_移交凭证.json', suffixCsv: '_移交明细.csv',
-    csvHeader: '序号,相对路径,大小(字节),修改时间,SHA-256,标注',
+    csvHeader: '序号,相对路径,大小(字节),修改时间,SHA-256,预检状态,预检标签,重复组号,重复基准件',
     errJsonParse: 'JSON 解析失败：{msg}', errVoucherFields: '凭证缺少 files 或 checksum 字段',
     vStatusIntact: '凭证已载入，自校验通过', vStatusBad: '警告：凭证自校验不通过（文件清单与声明核对号不符）',
     vStatusPasteEmpty: '请先粘贴凭证 JSON 内容',
@@ -293,8 +316,8 @@ const I18N = {
   },
   en: {
     appName: 'Electronic File Handover Checklist',
-    subtitle: 'Per-file SHA-256 · Manifest checksum · Dual sign-off (desktop browser, offline)',
-    notice: '<b>Computed locally, never uploaded:</b> all file hashes and the manifest checksum are calculated in your browser. No network requests, no external scripts, no file content stored. The exported JSON voucher contains metadata only (filenames, relative paths, sizes, modification times, hashes) — never file contents. Confirm with your organization that filenames themselves may be shared before sending the voucher.',
+    subtitle: 'Per-file SHA-256 · Gate preflight · In-batch dedup · Dual sign-off (desktop browser, offline)',
+    notice: '<b>Computed locally, never uploaded:</b> all file hashes, gate-preflight flags and the manifest checksum are calculated in your browser. Read-only: originals are never modified. No network requests, no external scripts. The exported JSON voucher contains metadata and preflight flags only (filenames, relative paths, sizes, modification times, hashes) — never file contents. <b>Preflight scope:</b> container/byte-level parseability only (empty, corrupt, renamed extension, encrypted, encoding); human review is still required for content readability; security scanning (antivirus) must be done externally.',
     tabGen: '1. Generate checklist (Sender)', tabVerify: '2. Verify handover (Receiver)', btnDemo: 'Load fictional demo',
     hTransferInfo: 'Handover information', lblNo: 'Transfer no.', phNo: 'e.g. TR-20261228-1646-3F2A', lblDate: 'Handover date',
     lblFrom: 'Sender', lblTo: 'Receiver', phPerson: 'Name / organization', lblBatch: 'Batch / folder note',
@@ -302,12 +325,20 @@ const I18N = {
     hFiles: 'Files to hand over',
     dropGen: '<b>Drop files here</b>, or use the buttons below (multi-select or whole folder)<br><span class="hint">Read-only hashing: originals are never modified or moved; files can be added in batches.</span>',
     btnPickFiles: 'Select files', btnPickDir: 'Select folder', btnClearGen: 'Clear list',
-    kCount: 'Files', kSize: 'Total size', kFlag: 'Evidence flags', kChecksum: 'Manifest checksum',
+    kCount: 'Files', kSize: 'Total size', kFlag: 'Gate warnings', kChecksum: 'Manifest checksum',
+    kScan: 'Files scanned', kPass: 'First-pass OK', kDup: 'Duplicates pending', kSave: 'Dedup savings',
+    pfOk: 'Acceptable', pfDup: 'Duplicate', pfEmpty: 'Empty/corrupt', pfMismatch: 'Extension mismatch',
+    pfEncrypt: 'Encrypted', pfReadFail: 'Read failure', pfEncUnknown: 'Encoding check',
+    hDup: 'Duplicate groups (same content within this batch; re-run after cleanup before issuing the voucher)',
+    dupid: 'Group ID', dupCount: 'Count', dupSave: 'Savings', dupCanon: 'Canonical file (first-pass OK)', dupPaths: 'Relative paths involved',
+    btnExportDup: 'Export duplicate summary', suffixDup: '_duplicate_groups.csv',
+    dupCsvHeader: 'Group ID,Hash prefix,Count,Savings bytes,Canonical relative path,Relative paths involved',
+    vFlagMismatch: 'preflight flags differ from voucher (voucher may have been altered)', stMatchFlagged: 'Match (preflight flag)',
     noFilesYet: 'No files added yet', btnExportJson: 'Export JSON voucher', btnExportCsv: 'Export CSV list',
     btnPrintGen: 'Print / Save as PDF', lblStripPrefix: 'Strip prefix:', phPrefix: 'e.g. batch-name/',
     btnAlign: 'Align paths', voucherFallback: 'Voucher generated. If the browser did not download it automatically, select all the text below and save it as a .json file.',
     thNo: '#', thPath: 'Relative path', thSize: 'Size', thMtime: 'Modified', thSha: 'SHA-256',
-    thFlag: 'Flag', thOp: 'Action', btnRemove: 'Remove',
+    thOp: 'Action', btnRemove: 'Remove',
     sigTitle: 'Sign-off (the signed paper copy is the original of record; electronic copy is an archive snapshot)',
     sigFrom: 'Sender signature', sigTo: 'Receiver signature', sigDate: 'Date',
     hLoadVoucher: 'Load sender voucher', btnPickVoucher: 'Select JSON voucher',
@@ -318,12 +349,13 @@ const I18N = {
     lblAddPrefix: 'Add prefix:', phAddPrefix: 'e.g. demo_batch/',
     thVerdict: 'Result', thVSha: 'Voucher SHA-256', thLSha: 'Local SHA-256',
     vBodyInit: 'Load a voucher first, then select local files', btnPrintVerify: 'Print verification record', btnClearVerify: 'Clear result',
-    footer: 'Electronic File Handover Checklist v{v} · © 2026 数炼师老普 (Shulianshi Laopu) · Signed paper copy is the original of record · Offline, local only · Manifest checksum: SHA-256 of sorted "path|hash" lines joined by newline',
+    footer: 'Electronic File Handover Checklist v{v} · © 2026 数炼师老普 (Shulianshi Laopu) · Signed paper copy is the original of record · Offline, local only · Manifest checksum: SHA-256 of sorted "path|hash" lines joined by newline (preflight status and flags excluded)',
     itemUnit: 'files', flagZero: 'Zero byte', flagReadFail: 'Read failure',
+    thFlag: 'Preflight',
     statusAdded: 'Added/updated {n} files', statusDemoLoaded: 'Fictional demo loaded (3 files)',
     errPickFiles: 'Please add files first', statusVoucherDone: 'Voucher generated ({n} files)',
     suffixVoucher: '_handover_voucher.json', suffixCsv: '_handover_list.csv',
-    csvHeader: 'No,Relative path,Size (bytes),Modified,SHA-256,Flag',
+    csvHeader: 'No,Relative path,Size (bytes),Modified,SHA-256,Preflight status,Preflight flags,Duplicate group,Duplicate of',
     errJsonParse: 'JSON parse failed: {msg}', errVoucherFields: 'Voucher is missing "files" or "checksum"',
     vStatusIntact: 'Voucher loaded; self-check passed', vStatusBad: 'Warning: voucher self-check failed (file list does not match declared checksum)',
     vStatusPasteEmpty: 'Please paste the voucher JSON first',
@@ -455,6 +487,189 @@ async function sha256File(file){
   }
   return s.digest();
 }
+/* ---------------- 准入预检 v1.2.0（只读文件头/尾字节，判据移植自 integrity.py + format_detector.py） ---------------- */
+const PRE_FLAGS = ['EMPTY_OR_CORRUPT','EXT_MISMATCH','ENCRYPTED','READ_FAIL','ENCODING_UNKNOWN'];
+const FLAG_KEY = {
+  EMPTY_OR_CORRUPT: 'pfEmpty', EXT_MISMATCH: 'pfMismatch', ENCRYPTED: 'pfEncrypt',
+  READ_FAIL: 'pfReadFail', ENCODING_UNKNOWN: 'pfEncUnknown'
+};
+/* status 优先级：EMPTY_OR_CORRUPT > ENCRYPTED > EXT_MISMATCH > DUP_COPY > PASS（READ_FAIL 视同 EMPTY_OR_CORRUPT 级） */
+const STATUS_RANK = { EMPTY_OR_CORRUPT: 4, ENCRYPTED: 3, EXT_MISMATCH: 2, DUP_COPY: 1, PASS: 0 };
+function flagLabel(fl){ return t(FLAG_KEY[fl] || fl); }
+function statusFromFlags(flags){
+  let best = 'PASS';
+  for (const fl of (flags || [])){
+    const k = fl === 'READ_FAIL' ? 'EMPTY_OR_CORRUPT' : fl;
+    if ((STATUS_RANK[k] || 0) > (STATUS_RANK[best] || 0)) best = k;
+  }
+  return best;
+}
+/* 老凭证兼容：flag 单值 → flags 数组 */
+function normalizeRow(r){
+  if (!Array.isArray(r.flags)){
+    const map = { '零字节': ['EMPTY_OR_CORRUPT'], '读取失败': ['READ_FAIL'] };
+    r.flags = (r.flag && map[r.flag]) ? map[r.flag].slice() : [];
+  }
+  if (!('status' in r)) r.status = statusFromFlags(r.flags);
+  return r;
+}
+function extOf(path){
+  const base = String(path || '').replace(/\\/g,'/').split('/').pop();
+  const i = base.lastIndexOf('.');
+  return i <= 0 ? '' : base.slice(i + 1).toLowerCase();
+}
+function magicFamily(u8){
+  const b = u8;
+  if (b.length >= 4 && b[0]===0x50 && b[1]===0x4B && (b[2]===0x03 || b[2]===0x05 || b[2]===0x07)) return 'zip';
+  if (b.length >= 8 && b[0]===0xD0 && b[1]===0xCF && b[2]===0x11 && b[3]===0xE0 && b[4]===0xA1 && b[5]===0xB1 && b[6]===0x1A && b[7]===0xE1) return 'ole2';
+  if (b.length >= 5 && b[0]===0x25 && b[1]===0x50 && b[2]===0x44 && b[3]===0x46 && b[4]===0x2D) return 'pdf';
+  if (b.length >= 8 && b[0]===0x89 && b[1]===0x50 && b[2]===0x4E && b[3]===0x47 && b[4]===0x0D && b[5]===0x0A && b[6]===0x1A && b[7]===0x0A) return 'png';
+  if (b.length >= 3 && b[0]===0xFF && b[1]===0xD8 && b[2]===0xFF) return 'jpeg';
+  if (b.length >= 4 && b[0]===0x47 && b[1]===0x49 && b[2]===0x46 && b[3]===0x38) return 'gif';
+  return '';
+}
+const FAM_EXTS = {
+  zip:  ['zip','docx','xlsx','xlsm','xltx','xltm','pptx','potx','dotx','odt','ods','odp','epub','jar'],
+  ole2: ['doc','xls','ppt','msi'],
+  pdf:  ['pdf'],
+  png:  ['png'],
+  jpeg: ['jpg','jpeg','jpe'],
+  gif:  ['gif']
+};
+const TEXT_EXTS = ['txt','csv','log','json','xml','md','html','htm','yml','yaml'];
+function extMismatch(fam, ext){
+  if (!fam || !ext) return false;
+  const list = FAM_EXTS[fam];
+  if (!list) return false;
+  /* 家族级比对：仅抓跨家族改后缀；同家族内部错配（.docx 实为 xlsx）判不出，按 PASS */
+  if (list.indexOf(ext) >= 0) return false;
+  /* 文本容器家族与文本扩展名（如 .csv 内嵌于 zip 不常见）不误伤：仅当家族与扩展名各属已知集合才判 */
+  return true;
+}
+function containsUtf16le(hay, needle){
+  const n = needle.length * 2;
+  outer: for (let i = 0; i + n <= hay.length; i++){
+    for (let j = 0; j < n; j += 2){
+      if (hay[i + j] !== needle[j >> 1] || hay[i + j + 1] !== 0) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+function bytesIndexOf(hay, s){
+  for (let i = 0; i + s.length <= hay.length; i++){
+    let ok = true;
+    for (let j = 0; j < s.length; j++){ if (hay[i+j] !== s.charCodeAt(j)){ ok = false; break; } }
+    if (ok) return i;
+  }
+  return -1;
+}
+function utf8Ok(u8){
+  if (typeof TextDecoder === 'undefined') return true;
+  for (let cut = 0; cut <= 3; cut++){
+    try { new TextDecoder('utf-8', {fatal:true}).decode(u8.subarray(0, Math.max(0, u8.length - cut))); return true; }
+    catch (e) {}
+  }
+  return false;
+}
+/* ZIP：EOCD 倒序查找 + 中央目录校验 + 条目加密标志。返回 {ok, encrypted}；判不了 → {ok:true} */
+const _ENC_PKG_UTF16 = 'EncryptedPackage'.split('').map(c => c.charCodeAt(0));
+async function zipInspect(file){
+  try {
+    const TAIL = 65557; /* EOCD 最长 22 + 65535 注释 */
+    const start = Math.max(0, file.size - TAIL);
+    const tail = new Uint8Array(await file.slice(start, file.size).arrayBuffer());
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i--){
+      if (tail[i]===0x50 && tail[i+1]===0x4B && tail[i+2]===0x05 && tail[i+3]===0x06){
+        const cLen = tail[i+20] | (tail[i+21] << 8);
+        if (start + i + 22 + cLen === file.size){ eocd = i; break; }
+      }
+    }
+    if (eocd < 0) return {ok: false, encrypted: false};
+    const entries = tail[eocd+10] | (tail[eocd+11] << 8);
+    const cdSize = (tail[eocd+12] | (tail[eocd+13]<<8) | (tail[eocd+14]<<16) | (tail[eocd+15]<<24)) >>> 0;
+    const cdOff = (tail[eocd+16] | (tail[eocd+17]<<8) | (tail[eocd+18]<<16) | (tail[eocd+19]<<24)) >>> 0;
+    if (cdSize === 0 && entries === 0) return {ok: true, encrypted: false}; /* 空 zip 合法 */
+    const cdStart = cdOff - start;
+    if (cdStart < 0 || cdStart >= tail.length || cdStart + 46 > tail.length){
+      /* 中央目录超出尾窗口（超大文件），判不了 → 宁可漏标 */
+      return {ok: true, encrypted: false};
+    }
+    if (!(tail[cdStart]===0x50 && tail[cdStart+1]===0x4B && tail[cdStart+2]===0x01 && tail[cdStart+3]===0x02)){
+      return {ok: false, encrypted: false};
+    }
+    let encrypted = false, p = cdStart, seen = 0;
+    while (p + 46 <= tail.length && seen < entries){
+      if (!(tail[p]===0x50 && tail[p+1]===0x4B && tail[p+2]===0x01 && tail[p+3]===0x02)){
+        return {ok: false, encrypted: false};
+      }
+      const gpf = tail[p+8] | (tail[p+9] << 8);
+      if (gpf & 1) encrypted = true;
+      const nLen = tail[p+28] | (tail[p+29] << 8);
+      const eLen = tail[p+30] | (tail[p+31] << 8);
+      const cLen = tail[p+32] | (tail[p+33] << 8);
+      p += 46 + nLen + eLen + cLen; seen++;
+    }
+    return {ok: true, encrypted}; /* seen < entries 时部分条目不在窗口，只影响加密判全，不判损坏 */
+  } catch (e) {
+    return {ok: false, encrypted: false};
+  }
+}
+async function detectPreflight(file){
+  const flags = [];
+  const rel = file.webkitRelativePath || file.name;
+  const ext = extOf(rel);
+  try {
+    const head = new Uint8Array(await file.slice(0, Math.min(65536, file.size)).arrayBuffer());
+    const fam = magicFamily(head);
+    if (extMismatch(fam, ext)) flags.push('EXT_MISMATCH');
+    if (fam === 'zip'){
+      const z = await zipInspect(file);
+      if (!z.ok) flags.push('EMPTY_OR_CORRUPT');
+      else if (z.encrypted) flags.push('ENCRYPTED');
+    } else if (fam === 'ole2'){
+      if (containsUtf16le(head, _ENC_PKG_UTF16)) flags.push('ENCRYPTED');
+    } else if (fam === 'pdf'){
+      /* PDF /Encrypt 在 trailer：head 已含全文（小文件）直接搜，否则保守扫尾部 4KB */
+      if (bytesIndexOf(head, '/Encrypt') >= 0) flags.push('ENCRYPTED');
+      else if (file.size > head.length){
+        const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 4096), file.size).arrayBuffer());
+        if (bytesIndexOf(tail, '/Encrypt') >= 0) flags.push('ENCRYPTED');
+      }
+    }
+    if (TEXT_EXTS.indexOf(ext) >= 0 && head.length && !utf8Ok(head)) flags.push('ENCODING_UNKNOWN');
+    return flags;
+  } catch (e) {
+    return ['READ_FAIL'];
+  }
+}
+/* 本批内精确去重：按字典序取首现基准件，组号=哈希前 8 位，duplicate_of=基准件相对路径 */
+function applyDedupAndStatus(rows){
+  const sorted = rows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  const byHash = new Map();
+  let pass = 0, dup = 0, warn = 0, saved = 0;
+  for (const r of sorted){
+    normalizeRow(r);
+    r.status = statusFromFlags(r.flags);
+    r.dup_group_id = '';
+    r.duplicate_of = '';
+    if (r.sha256){
+      const g = byHash.get(r.sha256);
+      if (!g){ byHash.set(r.sha256, {first: r}); }
+      else {
+        r.dup_group_id = r.sha256.slice(0, 8).toUpperCase();
+        r.duplicate_of = g.first.rel_path;
+        if (r.status === 'PASS') r.status = 'DUP_COPY';
+        if (r.size) saved += r.size;
+      }
+    }
+    if (r.status === 'PASS') pass++;
+    else if (r.status === 'DUP_COPY') dup++;
+    if ((r.flags || []).length) warn++;
+  }
+  return {sorted, pass, dup, warn, saved};
+}
 function pathCmp(a,b){ return a < b ? -1 : (a > b ? 1 : 0); }
 function manifestChecksum(rows){
   const lines = rows.slice().sort((x,y) => pathCmp(x.rel_path, y.rel_path))
@@ -519,25 +734,53 @@ function flagText(f){
   if (f === '读取失败') return t('flagReadFail');
   return f || '';
 }
+function prefCell(r){
+  const fls = r.flags || [];
+  const cls = r.status === 'PASS' ? 'ok' : (r.status === 'DUP_COPY' ? 'warn' : 'bad');
+  const main = '<span class="tag ' + cls + '">' + esc(flagLabel(r.status)) + '</span>';
+  const extra = fls.map(fl =>
+    '<span class="tag ' + (fl === 'ENCODING_UNKNOWN' ? 'warn' : 'bad') + '">' + esc(flagLabel(fl)) + '</span>'
+  ).join(' ');
+  const dup = r.dup_group_id ? '<span class="meta">→ ' + esc(r.duplicate_of) + ' (' + esc(r.dup_group_id) + ')</span>' : '';
+  return main + (extra ? ' ' + extra : '') + (dup ? '<br>' + dup : '');
+}
 function renderGen(){
-  const sorted = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  const {sorted, pass, dup, warn, saved} = applyDedupAndStatus(genRows);
   const total = sorted.reduce((s,r) => s + (r.size || 0), 0);
-  const flags = sorted.filter(r => r.flag).length;
   const ck = sorted.length ? manifestChecksum(sorted) : '';
   $('sCount').textContent = sorted.length;
   $('sSize').textContent = fmtSize(total);
-  $('sFlag').textContent = flags + ' ' + t('itemUnit');
+  $('sPass').textContent = pass;
+  $('sDup').textContent = dup;
+  $('sFlag').textContent = warn + ' ' + t('itemUnit');
+  $('sSave').textContent = fmtSize(saved);
   $('sChecksum').textContent = ck || '—';
   $('ckText').textContent = ck || t('noFilesYet');
   $('genBody').innerHTML = sorted.length ? sorted.map((r,i) =>
     '<tr><td>' + (i+1) + '</td><td class="path">' + esc(r.rel_path) + '</td><td>' + fmtSize(r.size) +
     '</td><td>' + esc(fmtTime(r.mtime)) + '</td><td class="mono">' + esc(r.sha256 || '—') + '</td><td>' +
-    (r.flag ? '<span class="tag warn">' + esc(flagText(r.flag)) + '</span>' : '<span class="tag ok">ok</span>') +
+    prefCell(r) +
     '</td><td class="noprint"><button class="btn danger" data-del="' + esc(r.rel_path) + '" type="button">' + esc(t('btnRemove')) + '</button></td></tr>'
   ).join('') : '<tr><td colspan="7" class="meta">' + esc(t('noFilesYet')) + '</td></tr>';
   $('genBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     genRows = genRows.filter(r => r.rel_path !== b.dataset.del); renderGen();
   });
+  /* 重复组简表：仅当存在重复时显示 */
+  const groups = new Map();
+  sorted.forEach(r => {
+    if (r.dup_group_id){
+      if (!groups.has(r.sha256)) groups.set(r.sha256, []);
+      groups.get(r.sha256).push(r);
+    }
+  });
+  $('btnExportDup').classList.toggle('hidden', groups.size === 0);
+  $('dupBox').classList.toggle('hidden', groups.size === 0);
+  $('dupBody').innerHTML = Array.from(groups.values()).map(list => {
+    const canon = list[0].duplicate_of;
+    return '<tr><td class="mono">' + esc(list[0].dup_group_id) + '</td><td>' + list.length + '</td><td>' +
+      fmtSize(list.reduce((s,r) => s + (r.size || 0), 0)) + '</td><td class="path">' + esc(canon) + '</td><td class="path">' +
+      esc(list.map(r => r.rel_path).join('\n')) + '</td></tr>';
+  }).join('');
 }
 async function addGenFiles(list, dropFirst){
   const files = Array.from(list || []);
@@ -547,10 +790,16 @@ async function addGenFiles(list, dropFirst){
   for (const f of files){
     let rel = f.webkitRelativePath || f.name;
     if (dropFirst) rel = stripFirst(rel);
-    const row = {rel_path: rel, size: f.size, mtime: f.lastModified ? new Date(f.lastModified).toISOString() : '', sha256: '', flag: ''};
-    if (f.size === 0) row.flag = '零字节';
+    const row = {rel_path: rel, size: f.size, mtime: f.lastModified ? new Date(f.lastModified).toISOString() : '', sha256: '', flags: [], flag: '', status: 'PASS', dup_group_id: '', duplicate_of: ''};
     try { row.sha256 = await sha256File(f); }
-    catch (e) { row.flag = '读取失败'; }
+    catch (e) { row.flags = ['READ_FAIL']; }
+    if (f.size === 0) row.flags.push('EMPTY_OR_CORRUPT');
+    if (f.size > 0){
+      const pf = await detectPreflight(f);
+      for (const fl of pf) if (row.flags.indexOf(fl) < 0) row.flags.push(fl);
+    }
+    row.status = statusFromFlags(row.flags);
+    row.flag = row.flags.indexOf('EMPTY_OR_CORRUPT') >= 0 ? '零字节' : (row.flags.indexOf('READ_FAIL') >= 0 ? '读取失败' : '');
     genRows = genRows.filter(r => r.rel_path !== rel);
     genRows.push(row);
     done++; setBar(bar, done, files.length);
@@ -581,7 +830,7 @@ function loadDemo(){
     size: new TextEncoder().encode(txt).length,
     mtime: '2026-12-28T09:00:00.000Z',
     sha256: sha256Utf8(txt),
-    flag: ''
+    flags: [], flag: '', status: 'PASS', dup_group_id: '', duplicate_of: ''
   }));
   renderGen();
   switchTab('gen');
@@ -590,6 +839,7 @@ function loadDemo(){
 function exportVoucher(){
   if (!genRows.length){ $('genStatus').textContent = t('errPickFiles'); return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  applyDedupAndStatus(rows); /* 幂等加固：确保 status/flags/dup 字段齐备再落凭证 */
   const data = Object.assign({schema_version: '1.0', tool_version: APP_VERSION, checksum: manifestChecksum(rows), file_count: rows.length},
     collectGenInfo(), {files: rows});
   const no = data.transfer_no.replace(/[^\w\-]/g,'_');
@@ -602,10 +852,33 @@ function exportVoucher(){
 function exportCsv(){
   if (!genRows.length){ $('genStatus').textContent = t('errPickFiles'); return; }
   const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  applyDedupAndStatus(rows);
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
   const lines = [t('csvHeader')];
-  rows.forEach((r,i) => lines.push([i+1,r.rel_path,r.size,r.mtime,r.sha256,flagText(r.flag)].map(q).join(',')));
+  rows.forEach((r,i) => lines.push([i+1,r.rel_path,r.size,r.mtime,r.sha256,flagLabel(r.status),(r.flags||[]).map(flagLabel).join(' / '),r.dup_group_id || '',r.duplicate_of || ''].map(q).join(',')));
   download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + t('suffixCsv'), '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+function exportDupCsv(){
+  const rows = genRows.slice().sort((a,b) => pathCmp(a.rel_path, b.rel_path));
+  applyDedupAndStatus(rows);
+  const groups = new Map();
+  rows.forEach(r => {
+    if (r.dup_group_id){
+      if (!groups.has(r.sha256)) groups.set(r.sha256, []);
+      groups.get(r.sha256).push(r);
+    }
+  });
+  if (!groups.size){ $('genStatus').textContent = t('errPickFiles'); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""').replace(/\r?\n/g, ' | ') + '"';
+  const lines = [t('dupCsvHeader')];
+  groups.forEach(list => {
+    lines.push([
+      list[0].dup_group_id, list[0].dup_group_id /* hash_short 即哈希前 8 位 */, list.length,
+      list.reduce((s,r) => s + (r.size || 0), 0), list[0].duplicate_of,
+      list.map(r => r.rel_path).join('\n')
+    ].map(q).join(','));
+  });
+  download((collectGenInfo().transfer_no.replace(/[^\w\-]/g,'_')) + t('suffixDup'), '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 /* ---------------- 核验模式 ---------------- */
 let voucher = null, vFiles = [];
@@ -626,6 +899,7 @@ function parseVoucherText(text){
   try { d = JSON.parse(text); }
   catch (e) { $('vStatus').textContent = t('errJsonParse', {msg: e.message}); return; }
   if (!d || !Array.isArray(d.files) || !d.checksum){ $('vStatus').textContent = t('errVoucherFields'); return; }
+  d.files.forEach(normalizeRow);
   const calc = manifestChecksum(d.files);
   const intact = calc === d.checksum;
   voucher = d; vFiles = [];
@@ -656,10 +930,13 @@ async function addVerifyFiles(list, dropFirst){
     let rel = f.webkitRelativePath || f.name;
     if (dropFirst) rel = stripFirst(rel);
     rel = alignVerifyRel(rel, prefix, addPrefix);
-    let sha = '';
-    try { sha = await sha256File(f); } catch (e) {}
+    let sha = '', flags = [];
+    try {
+      sha = await sha256File(f);
+      flags = f.size > 0 ? await detectPreflight(f) : ['EMPTY_OR_CORRUPT'];
+    } catch (e) { flags = ['READ_FAIL']; }
     vFiles = vFiles.filter(r => r.rel_path !== rel);
-    vFiles.push({rel_path: rel, size: f.size, sha256: sha});
+    vFiles.push({rel_path: rel, size: f.size, sha256: sha, flags});
     done++; setBar(bar, done, files.length);
   }
   renderVerify();
@@ -669,23 +946,31 @@ function renderVerify(){
   const byPath = new Map(voucher.files.map(r => [r.rel_path, r]));
   const local = new Map(vFiles.map(r => [r.rel_path, r]));
   const paths = Array.from(new Set([...byPath.keys(), ...local.keys()])).sort(pathCmp);
-  let same = 0, diff = 0, missing = 0, extra = 0;
+  let same = 0, diff = 0, missing = 0, extra = 0, flagMismatch = 0, flagged = 0;
   const rows = paths.map(p => {
     const v = byPath.get(p), l = local.get(p);
     let status, cls, note;
     if (!l){ status = t('stMissing'); cls = 'bad'; missing++; note = t('noteMissing'); }
     else if (!v){ status = t('stExtra'); cls = 'warn'; extra++; note = t('noteExtra'); }
-    else if (v.sha256 === l.sha256){ status = t('stMatch'); cls = 'ok'; same++; note = t('noteMatch'); }
+    else if (v.sha256 === l.sha256){
+      same++;
+      /* 凭证自校验：哈希一致则重算预检标签必一致，不一致说明凭证字段被改动 */
+      const vfl = (v.flags || []).join('|'), lfl = (l.flags || []).join('|');
+      if (vfl !== lfl){ flagMismatch++; status = t('stMatch') + ' / ' + t('vFlagMismatch'); cls = 'bad'; }
+      else if ((l.flags || []).length){ flagged++; status = t('stMatchFlagged'); cls = 'warn'; }
+      else { status = t('stMatch'); cls = 'ok'; }
+    }
     else { status = t('stDiff'); cls = 'bad'; diff++; note = t('noteDiff'); }
     return {p, status, cls, note, vs: v ? v.sha256 : '', ls: l ? l.sha256 : '', size: l ? l.size : (v ? v.size : null)};
   });
   const localOnly = vFiles.slice().sort((a,b)=>pathCmp(a.rel_path,b.rel_path));
   const localCk = localOnly.length ? manifestChecksum(localOnly) : '';
-  const allOk = !!voucher.checksum && localCk === voucher.checksum && diff === 0 && missing === 0 && extra === 0;
+  const allOk = !!voucher.checksum && localCk === voucher.checksum && diff === 0 && missing === 0 && extra === 0 && flagMismatch === 0;
   const reasons = [];
   if (diff) reasons.push(t('reasonDiff', {n: diff}));
   if (missing) reasons.push(t('reasonMissing', {n: missing}));
   if (extra) reasons.push(t('reasonExtra', {n: extra}));
+  if (flagMismatch) reasons.push(t('vFlagMismatch'));
   if (localCk !== voucher.checksum) reasons.push(t('reasonChecksum'));
   $('vResult').innerHTML =
     '<div class="result ' + (allOk ? 'ok' : 'bad') + '">' +
@@ -723,6 +1008,7 @@ $('btnAlignG').onclick = () => {
 $('btnClearGen').onclick = () => { genRows = []; $('gPrefix').value = ''; $('genStatus').textContent = ''; $('voucherBox').classList.add('hidden'); renderGen(); };
 $('btnExportJson').onclick = exportVoucher;
 $('btnExportCsv').onclick = exportCsv;
+$('btnExportDup').onclick = exportDupCsv;
 $('btnPrintGen').onclick = () => {
   $('printMeta').textContent = t('appName') + ' ' + APP_VERSION + '　|　' + t('printTime') + '：' +
     new Date().toLocaleString(curLang === 'zh' ? 'zh-CN' : 'en-GB', {hour12:false}) + '　|　' + t('printChecksum') + '：' + (manifestChecksum(genRows) || '—');

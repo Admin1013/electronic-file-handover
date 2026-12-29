@@ -2,7 +2,7 @@
 
 A **single-file, zero-dependency, offline** browser tool for handing over electronic files with verifiable integrity. The sender generates a handover checklist and a JSON voucher; the receiver recomputes every hash and checks that the files arrived byte-for-byte unchanged. Built for desktop workflows — double-click the HTML file, no install, no sign-up, no network access, free to use.
 
-> Version `v1.1.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
+> Version `v1.2.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
 > The distributed single file `电子文件移交清单.html` is byte-for-byte identical to `index.html`.
 
 ![Cover](assets/cover_en.png)
@@ -20,6 +20,8 @@ This tool does both in one pass: pick a folder and you get a complete, auto-gene
 
 - **Automatic directory listing** — recursively reads the selected folder and lists relative path, size, modification time, and per-file SHA-256. Subfolder structure is preserved and the top-level folder name is kept by default; no renaming, zipping, or manual typing required.
 - **Integrity verification** — receiver loads the voucher, selects the received folder, and the tool independently recomputes hashes and reports `Match` / `Content mismatch` / `Missing locally` / `Not in voucher`, pinpointing the exact file.
+- **Gate preflight (new in v1.2.0)** — reads only the first/last 64 KB of every file and flags empty/corrupt containers, renamed extensions (real format vs. extension), encrypted files (password-protected Office packages, ZIP entries, PDF `/Encrypt`), and suspicious text encodings. Flag-only, never blocking: anything undecidable passes, preferring missed flags over false alarms.
+- **In-batch exact dedup (new in v1.2.0)** — files with identical SHA-256 within the same batch are grouped automatically; the canonical file (first by relative-path order) is marked PASS, duplicates are marked with a group ID and the canonical reference, and total reclaimable size is shown — duplicates across folders at a glance.
 - **Paper + digital, linked by one number** — print an A4 checklist with sender/receiver signature fields (the signed paper copy is the original of record), and export a JSON voucher that can be re-verified at any time. Both carry the same manifest checksum.
 - **Private by design** — all hashing happens locally in the browser. No network requests, no uploads, no external scripts, no localStorage. The voucher contains metadata only (paths, sizes, timestamps, hashes), never file contents. Read-only: originals are never modified, moved, renamed, or packed.
 
@@ -56,9 +58,11 @@ The demo paths are intentionally Chinese (fictional data); the checksum is compu
 |---|---|
 | Per-file hash | SHA-256 of the raw file bytes (64 lowercase hex characters) |
 | Manifest checksum | Sort entries by relative path ascending; join lines as `relative_path|SHA-256` with `\n`; take SHA-256 of the UTF-8 bytes |
-| Voucher version | `tool_version: "1.1.0"` — informational only, not part of the manifest checksum |
+| Voucher version | `tool_version: "1.2.0"` — informational only, not part of the manifest checksum |
 | Paths | Forward slashes `/`; selecting a whole folder keeps the top-level folder name. Path-prefix strip / add + align tools are available only when the two sides use different path bases |
-| Flags | Only evidence-level anomalies (zero byte, read failure) are flagged; everything else is `ok` |
+| Preflight status | `PASS` acceptable / `DUP_COPY` duplicate / `EMPTY_OR_CORRUPT` empty or corrupt / `EXT_MISMATCH` renamed extension / `ENCRYPTED` password-protected; multiple hits resolve to the highest rank (corrupt > encrypted > mismatch > duplicate), all flags kept in the flags field |
+| Preflight boundary | Container/byte-level parseability only (magic bytes, ZIP central directory check, OLE2 encrypted package, PDF `/Encrypt`, text encoding); human review is still required for content readability; same-family renames (a `.docx` that is really xlsx) cannot be detected; antivirus scanning must be done externally |
+| Dedup | Exact SHA-256 grouping within the current batch only; canonical file is the first in relative-path order; group ID is the first 8 hex characters of the hash; all registered files (duplicates included) count toward the manifest checksum |
 | Sign-off | Sender signature, receiver signature, and signature date |
 
 Two parties who compare the same manifest checksum can confirm that the set of relative paths and the exact byte content of every file are identical, without sending the files twice.
@@ -95,8 +99,8 @@ Covers SHA-256 standard vectors, manifest checksum, full generate/export/verify 
 
 - GitHub repository: https://github.com/Admin1013/electronic-file-handover
 - Gitee repository: https://gitee.com/tai-yi-squad_0/electronic-file-handover
-- `v1.1.0` release (zip + standalone HTML): https://github.com/Admin1013/electronic-file-handover/releases/tag/v1.1.0
-- Gitee mirror release: https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.1.0
+- `v1.2.0` release (zip + standalone HTML): https://github.com/Admin1013/electronic-file-handover/releases/tag/v1.2.0
+- Gitee mirror release: https://gitee.com/tai-yi-squad_0/electronic-file-handover/releases/tag/v1.2.0
 
 **Looking for real-world testers.** If you regularly hand over project deliverables, archive batches, audit materials, or offboarding files, try it on a real batch and open an Issue or Discussion with: what you used it for, which step felt awkward, and what is missing. Issues in English or Chinese are both welcome. Bug reports and usability feedback directly shape the next version.
 

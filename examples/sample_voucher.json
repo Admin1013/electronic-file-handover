@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "tool_version": "1.1.0",
+  "tool_version": "1.2.0",
   "transfer_no": "TR-20261228-DEMO",
   "date": "2026-12-28",
   "from": "示例交件人（虚构）",
@@ -15,21 +15,33 @@
       "size": 22,
       "mtime": "2026-12-28T09:00:00.000Z",
       "sha256": "3e3b0aec9fef77115660d535240d8e19e88e5be956f6998315d31eafa244e40d",
-      "flag": ""
+      "flag": "",
+      "status": "PASS",
+      "flags": [],
+      "dup_group_id": "",
+      "duplicate_of": ""
     },
     {
       "rel_path": "演示批次/目录A/资料_02.txt",
       "size": 22,
       "mtime": "2026-12-28T09:00:00.000Z",
       "sha256": "0c8732b9f65d3aad223ead036c9bccf7e7cbbcadc1c5e1309c72ebc4d1175fc2",
-      "flag": ""
+      "flag": "",
+      "status": "PASS",
+      "flags": [],
+      "dup_group_id": "",
+      "duplicate_of": ""
     },
     {
       "rel_path": "演示批次/目录B/资料_03.txt",
       "size": 22,
       "mtime": "2026-12-28T09:00:00.000Z",
       "sha256": "38f2e26bd0e0008d7a7406ba3d3baddcb61889b1c0d96a5c013f5ef9e7faed34",
-      "flag": ""
+      "flag": "",
+      "status": "PASS",
+      "flags": [],
+      "dup_group_id": "",
+      "duplicate_of": ""
     }
   ]
 }
