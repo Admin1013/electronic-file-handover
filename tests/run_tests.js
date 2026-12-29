@@ -588,18 +588,18 @@ async function main() {
   await testAsync('T36 批内去重：同内容三件 → 首现 PASS + 两件 DUP_COPY，组号/基准件/可省体积正确', async () => {
     $('btnClearGen').onclick();
     const content = '同内容重复文件';
-    const files = ['批次/b_副本.docx', '批次/a_正本.docx', '批次/c_副本2.docx']
+    const files = ['批次/b_副本.txt', '批次/a_正本.txt', '批次/c_副本2.txt']
       .map(p => makeBinFile(p, new TextEncoder().encode(content)));
     await ctx.addGenFiles(files, false);
     const rows = get('genRows');
-    const canon = rows.find(r => r.rel_path === '批次/a_正本.docx');
-    const dupes = rows.filter(r => r.rel_path !== '批次/a_正本.docx');
+    const canon = rows.find(r => r.rel_path === '批次/a_正本.txt');
+    const dupes = rows.filter(r => r.rel_path !== '批次/a_正本.txt');
     assert.strictEqual(canon.status, 'PASS', '字典序首件应为基准件 PASS');
     assert.strictEqual(rows.filter(r => r.status === 'DUP_COPY').length, 2);
     const gid = crypto.createHash('sha256').update(content, 'utf8').digest('hex').slice(0, 8).toUpperCase();
     for (const d of dupes) {
       assert.strictEqual(d.dup_group_id, gid);
-      assert.strictEqual(d.duplicate_of, '批次/a_正本.docx');
+      assert.strictEqual(d.duplicate_of, '批次/a_正本.txt');
     }
     assert.strictEqual($('sSave').textContent, fmtDupSave(rows), '可省体积不符');
     assert.ok(!$('dupBox').classList.contains('hidden'), '重复组简表应显示');
@@ -607,7 +607,7 @@ async function main() {
     downloads.length = 0;
     ctx.exportDupCsv();
     assert.strictEqual(downloads.length, 1, '重复组简表未导出');
-    assert.ok(downloads[0].text.includes(gid) && downloads[0].text.includes('批次/a_正本.docx'));
+    assert.ok(downloads[0].text.includes(gid) && downloads[0].text.includes('批次/a_正本.txt'));
     $('btnClearGen').onclick();
     assert.ok($('dupBox').classList.contains('hidden'), '清空后简表应隐藏');
   });
@@ -669,6 +669,24 @@ async function main() {
     assert.strictEqual(sf(['READ_FAIL']), 'EMPTY_OR_CORRUPT');
     assert.strictEqual(sf(['ENCODING_UNKNOWN']), 'PASS', '编码提示不影响 status');
     assert.ok(HTML.includes('addGenFiles(e.target.files, false)'), '单件与批量共用同一入口');
+  });
+
+  /* T41 门禁预检：纯文本伪装二进制容器后缀 */
+  await testAsync('T41 纯文本伪装二进制后缀（.xls/.pdf）→ EXT_MISMATCH；文本后缀与 BOM 不误伤', async () => {
+    $('btnClearGen').onclick();
+    await ctx.addGenFiles([
+      makeBinFile('假流水.xls', enc.encode('姓名,金额\n张三,100')),   // 纯文本挂 .xls
+      makeBinFile('假报告.pdf', enc.encode('这是文本不是 PDF')),      // 纯文本挂 .pdf
+      makeBinFile('说明.txt', enc.encode('这是正常文本')),            // 文本后缀 → PASS
+      makeBinFile('带BOM.xls', new Uint8Array([0xEF, 0xBB, 0xBF].concat(Array.from(enc.encode('内容'))))) // UTF-8 BOM 文本挂 .xls
+    ], false);
+    const rows = get('genRows');
+    const st = p => rows.find(r => r.rel_path === p).status;
+    assert.strictEqual(st('假流水.xls'), 'EXT_MISMATCH');
+    assert.strictEqual(st('假报告.pdf'), 'EXT_MISMATCH');
+    assert.strictEqual(st('说明.txt'), 'PASS');
+    assert.strictEqual(st('带BOM.xls'), 'EXT_MISMATCH', '带 BOM 的文本伪装也判出');
+    $('btnClearGen').onclick();
   });
 
   /* 汇总 */

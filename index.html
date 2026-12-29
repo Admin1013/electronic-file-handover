@@ -537,6 +537,8 @@ const FAM_EXTS = {
   gif:  ['gif']
 };
 const TEXT_EXTS = ['txt','csv','log','json','xml','md','html','htm','yml','yaml'];
+/* 二进制容器扩展名全集：纯文本内容伪装成这些后缀时可证据级判 EXT_MISMATCH */
+const BINARY_EXTS = Object.keys(FAM_EXTS).reduce((acc, k) => acc.concat(FAM_EXTS[k]), []);
 function extMismatch(fam, ext){
   if (!fam || !ext) return false;
   const list = FAM_EXTS[fam];
@@ -624,6 +626,10 @@ async function detectPreflight(file){
     const head = new Uint8Array(await file.slice(0, Math.min(65536, file.size)).arrayBuffer());
     const fam = magicFamily(head);
     if (extMismatch(fam, ext)) flags.push('EXT_MISMATCH');
+    else if (!fam && BINARY_EXTS.indexOf(ext) >= 0 && head.length && head.indexOf(0) < 0 && utf8Ok(head)) {
+      /* 无魔数但内容是有效 UTF-8 文本且无 NUL 字节，却挂着二进制容器后缀（如纯文本 .xls）→ 证据级改后缀 */
+      flags.push('EXT_MISMATCH');
+    }
     if (fam === 'zip'){
       const z = await zipInspect(file);
       if (!z.ok) flags.push('EMPTY_OR_CORRUPT');
