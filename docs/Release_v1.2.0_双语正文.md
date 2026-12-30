@@ -25,7 +25,7 @@
 
 ## 质量
 
-- 零依赖自动化测试 42 项全绿（含二进制魔数、三类加密、去重、状态叠加、篡改检出、中英切换）
+- 零依赖自动化测试 43 项全绿（含二进制魔数、三类加密、去重、状态叠加、篡改检出、中英切换）
 - 真实磁盘文件端到端冒烟：生成 → 判定 → 导出凭证 → 接收方核验 → 防篡改检出，全流程通过
 - 界面双语（中文 / English），运行时切换
 
@@ -59,7 +59,7 @@ Preflight is an **assistive first-pass screen**: container/byte-level parseabili
 
 ### Quality
 
-- 42 zero-dependency automated tests, all green; real-disk end-to-end smoke test passed; bilingual UI (Chinese / English), runtime switch
+- 43 zero-dependency automated tests, all green; real-disk end-to-end smoke test passed; bilingual UI (Chinese / English), runtime switch
 
 ### Download
 
