@@ -290,7 +290,7 @@ const I18N = {
     footer: '电子文件移交清单 v{v} · © 2026 数炼师老普 · 纸质签字版为正本 · 纯本地离线 · 核对号口径：按路径排序的「路径|指纹」行拼接后取 SHA-256（预检状态与标签不参与核对号）',
     itemUnit: '件', flagZero: '零字节', flagReadFail: '读取失败',
     thFlag: '预检',
-    statusAdded: '已添加/更新 {n} 件', statusDemoLoaded: '已载入虚构演示样例（3 件）',
+    statusAdded: '已添加/更新 {n} 件', statusDemoLoaded: '已载入虚构演示样例（5 件，含 1 组重复与 1 件改后缀预警）',
     errPickFiles: '请先添加文件', statusVoucherDone: '凭证已生成（{n} 件）',
     suffixVoucher: '_移交凭证.json', suffixCsv: '_移交明细.csv',
     csvHeader: '序号,相对路径,大小(字节),修改时间,SHA-256,预检状态,预检标签,重复组号,重复基准件',
@@ -351,7 +351,7 @@ const I18N = {
     footer: 'Electronic File Handover Checklist v{v} · © 2026 数炼师老普 (Shulianshi Laopu) · Signed paper copy is the original of record · Offline, local only · Manifest checksum: SHA-256 of sorted "path|hash" lines joined by newline (preflight status and flags excluded)',
     itemUnit: 'files', flagZero: 'Zero byte', flagReadFail: 'Read failure',
     thFlag: 'Preflight',
-    statusAdded: 'Added/updated {n} files', statusDemoLoaded: 'Fictional demo loaded (3 files)',
+    statusAdded: 'Added/updated {n} files', statusDemoLoaded: 'Fictional demo loaded (5 files, 1 duplicate group & 1 extension mismatch)',
     errPickFiles: 'Please add files first', statusVoucherDone: 'Voucher generated ({n} files)',
     suffixVoucher: '_handover_voucher.json', suffixCsv: '_handover_list.csv',
     csvHeader: 'No,Relative path,Size (bytes),Modified,SHA-256,Preflight status,Preflight flags,Duplicate group,Duplicate of',
@@ -735,7 +735,14 @@ function download(name, text, mime){
 }
 /* ---------------- 生成模式 ---------------- */
 let genRows = [];
-const DEMO_TEXTS = ['虚构演示内容-甲','虚构演示内容-乙','虚构演示内容-丙'];
+/* 虚构演示样例：3 件正常 + 1 件批内重复副本 + 1 件纯文本伪装 .xls（改后缀预警） */
+const DEMO_ITEMS = [
+  ['演示批次/目录A/资料_01.txt', '虚构演示内容-甲'],
+  ['演示批次/目录A/资料_02.txt', '虚构演示内容-乙'],
+  ['演示批次/目录B/资料_03.txt', '虚构演示内容-丙'],
+  ['演示批次/目录B/资料_01_副本.txt', '虚构演示内容-甲'],
+  ['演示批次/目录B/表格_实为文本.xls', '虚构演示内容-表格']
+];
 function flagText(f){
   if (f === '零字节') return t('flagZero');
   if (f === '读取失败') return t('flagReadFail');
@@ -829,13 +836,13 @@ function loadDemo(){
   $('gTo').value = t('demoTo');
   $('gBatch').value = t('demoBatch');
   $('gNote').value = t('demoNote');
-  const demoPaths = ['演示批次/目录A/资料_01.txt','演示批次/目录A/资料_02.txt','演示批次/目录B/资料_03.txt'];
-  genRows = DEMO_TEXTS.map((txt, i) => ({
-    rel_path: demoPaths[i],
+  genRows = DEMO_ITEMS.map(([path, txt]) => ({
+    rel_path: path,
     size: new TextEncoder().encode(txt).length,
     mtime: '2026-12-28T09:00:00.000Z',
     sha256: sha256Utf8(txt),
-    flags: [], flag: '', status: 'PASS', dup_group_id: '', duplicate_of: ''
+    flags: path.endsWith('.xls') ? ['EXT_MISMATCH'] : [],
+    flag: '', status: 'PASS', dup_group_id: '', duplicate_of: ''
   }));
   renderGen();
   switchTab('gen');

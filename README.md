@@ -49,7 +49,7 @@ See [docs/使用说明.md](docs/使用说明.md) for detailed role-by-role instr
 - `examples/sample_voucher.json` — sample voucher
 - `examples/demo_pack/演示批次/` — 3 fictional `.txt` files matching the voucher
 
-In the verification tab, load `examples/sample_voucher.json` and select `examples/demo_pack/演示批次` — the result should be **verification passed** (expected manifest checksum: `089536313d21660df131681f9573cef24848a0e31ae470b245a3d020ff398b9d`). To see tamper detection, change one character in any of the three files and verify again: it should report **1 content mismatch** and a manifest checksum mismatch.
+In the verification tab, load `examples/sample_voucher.json` and select `examples/demo_pack/演示批次` — the result should be **verification passed** (expected manifest checksum: `95daaf0ac03866fc08ce62b7670050e6c6af85762aef4f36fe6e73332079cb29`). The fictional pack contains 5 files, including 1 duplicate group and 1 extension-mismatch warning, so the preflight screen is visible out of the box. To see tamper detection, change one character in any file and verify again: it should report **1 content mismatch** and a manifest checksum mismatch.
 
 The demo paths are intentionally Chinese (fictional data); the checksum is computed from the actual relative paths, so switching the interface language does not change it.
 

@@ -94,7 +94,9 @@ function makeFile(relPath, text, mtime = '2026-12-28T09:00:00.000Z') {
 const DEMO = [
   ['演示批次/目录A/资料_01.txt', '虚构演示内容-甲'],
   ['演示批次/目录A/资料_02.txt', '虚构演示内容-乙'],
-  ['演示批次/目录B/资料_03.txt', '虚构演示内容-丙']
+  ['演示批次/目录B/资料_03.txt', '虚构演示内容-丙'],
+  ['演示批次/目录B/资料_01_副本.txt', '虚构演示内容-甲'],
+  ['演示批次/目录B/表格_实为文本.xls', '虚构演示内容-表格']
 ];
 const demoFiles = () => DEMO.map(([p, t]) => makeFile(p, t));
 function makeBinFile(relPath, bytes, mtime = '2026-12-28T09:00:00.000Z') {
@@ -169,9 +171,9 @@ async function main() {
   await testAsync('T3 生成流程：逐件指纹 / 件数 / 大小 / 整体核对号 / 渲染', async () => {
     $('gNo').value = 'TR-TEST-001'; $('gFrom').value = '示例交件人'; $('gTo').value = '示例接收人';
     await ctx.addGenFiles(demoFiles(), false);
-    assert.strictEqual(get('genRows').length, 3);
-    assert.strictEqual($('sCount').textContent, 3);
-    assert.strictEqual($('sScreen').textContent, '通过');
+    assert.strictEqual(get('genRows').length, 5);
+    assert.strictEqual($('sCount').textContent, 5);
+    assert.strictEqual($('sScreen').textContent, '重复 1 · 预警 1 · 可省 22 B');
     for (const [, t] of DEMO) {
       const want = crypto.createHash('sha256').update(t, 'utf8').digest('hex');
       assert.ok(get('genRows').some(r => r.sha256 === want), '缺少逐件指纹');
@@ -190,9 +192,9 @@ async function main() {
     const d = JSON.parse(downloads[0].text);
     assert.strictEqual(d.schema_version, '1.0');
     assert.strictEqual(d.transfer_no, 'TR-TEST-001');
-    assert.strictEqual(d.file_count, 3);
+    assert.strictEqual(d.file_count, 5);
     assert.strictEqual(d.checksum, ctx.manifestChecksum(get('genRows')));
-    assert.strictEqual(d.files.length, 3);
+    assert.strictEqual(d.files.length, 5);
     assert.strictEqual(d.from, '示例交件人');
     ctx._voucher = d;
   });
@@ -203,7 +205,7 @@ async function main() {
     assert.ok($('vStatus').textContent.includes('自校验通过'));
     await ctx.addVerifyFiles(demoFiles(), false);
     assert.ok($('vResult').innerHTML.includes('核验通过：整体核对号一致，逐件字节未变'));
-    assert.ok($('vResult').innerHTML.includes('一致 3 件 · 内容不符 0 件 · 本地缺失 0 件 · 凭证未列 0 件'));
+    assert.ok($('vResult').innerHTML.includes('一致 5 件 · 内容不符 0 件 · 本地缺失 0 件 · 凭证未列 0 件'));
   });
 
   /* T6 篡改检测 */
@@ -253,7 +255,7 @@ async function main() {
   await testAsync('T11 磁盘演示数据 examples/demo_pack 与示例凭证无纸核验通过', async () => {
     ctx.parseVoucherText(fs.readFileSync(path.join(ROOT, 'examples', 'sample_voucher.json'), 'utf8'));
     $('btnClearVerify').onclick();
-    const files = ['演示批次/目录A/资料_01.txt', '演示批次/目录A/资料_02.txt', '演示批次/目录B/资料_03.txt']
+    const files = DEMO.map(([rel]) => rel)
       .map(rel => {
         const bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack', rel.replace(/\//g, path.sep)));
         return {
@@ -269,7 +271,7 @@ async function main() {
   await testAsync('T12 篡改检出：改一字即报「内容不符」，仅保留一份演示数据', async () => {
     assert.ok(!fs.existsSync(path.join(ROOT, 'examples', 'demo_pack_tampered')), '不应保留第二份演示数据包');
     $('btnClearVerify').onclick();
-    const files = ['演示批次/目录A/资料_01.txt', '演示批次/目录A/资料_02.txt', '演示批次/目录B/资料_03.txt']
+    const files = DEMO.map(([rel]) => rel)
       .map(rel => {
         let bytes = fs.readFileSync(path.join(ROOT, 'examples', 'demo_pack', rel.replace(/\//g, path.sep)));
         if (rel.endsWith('资料_02.txt')) bytes = Buffer.concat([bytes, Buffer.from('（已篡改）', 'utf8')]);
@@ -351,7 +353,7 @@ async function main() {
     $('vAddPrefix').value = '演示批次/';
     $('btnAlignV').onclick();
     assert.ok($('vResult').innerHTML.includes('核验通过'), '补齐前缀后应核验通过');
-    assert.ok($('vResult').innerHTML.includes('一致 3 件'));
+    assert.ok($('vResult').innerHTML.includes('一致 5 件'));
     $('btnAlignV').onclick();
     assert.ok($('vResult').innerHTML.includes('核验通过'), '重复对齐不应叠加前缀');
     $('vAddPrefix').value = '';
@@ -471,7 +473,7 @@ async function main() {
     assert.strictEqual(ctx.t('appName'), 'Electronic File Handover Checklist');
     assert.strictEqual($('btnLang').textContent, '中文');
     ctx.loadDemo();
-    assert.strictEqual($('sScreen').textContent, 'Clean', '英文模式初筛格未切换');
+    assert.strictEqual($('sScreen').textContent, 'dup 1 · flags 1 · save 22 B', '英文模式初筛格未切换');
     assert.ok($('genBody').innerHTML.includes('Remove'), '英文模式表格操作列未切换');
     assert.ok($('genBody').innerHTML.includes('演示批次/目录A/资料_01.txt'), '演示路径不应随界面语言变化');
     ctx.applyLang('zh');
@@ -578,7 +580,7 @@ async function main() {
 
   /* T35 门禁预检：正常文本/演示件 → PASS 且老接口 flag 为空 */
   await testAsync('T35 正常件：演示 txt 全部 PASS', async () => {
-    await ctx.addGenFiles(demoFiles(), false);
+    await ctx.addGenFiles(DEMO.slice(0, 3).map(([p, txt]) => makeFile(p, txt)), false);
     for (const r of get('genRows')) {
       assert.strictEqual(r.status, 'PASS');
       assert.strictEqual(r.flags.length, 0);
@@ -713,6 +715,27 @@ async function main() {
     assert.strictEqual(dups[0].dup_group_id, crypto.createHash('sha256').update('真实内容', 'utf8').digest('hex').slice(0, 8).toUpperCase());
     assert.ok($('dupBody').innerHTML.includes('实重'), '简表只含真实重复组');
     assert.ok(!$('dupBody').innerHTML.toUpperCase().includes('E3B0C442'), '空串哈希组不应出现');
+    $('btnClearGen').onclick();
+  });
+
+  /* T43 演示样例自带异常：一键看到预检列、初筛格与重复组简表 */
+  test('T43 演示样例含异常：1 组重复 + 1 件改后缀，初筛格与重复组简表直接可见', () => {
+    ctx.loadDemo();
+    const rows = get('genRows');
+    assert.strictEqual(rows.length, 5, '演示样例应为 5 件');
+    assert.strictEqual(rows.filter(r => r.status === 'PASS').length, 3);
+    const dup = rows.find(r => r.status === 'DUP_COPY');
+    assert.ok(dup && dup.rel_path === '演示批次/目录B/资料_01_副本.txt', '副本应标 DUP_COPY');
+    assert.strictEqual(dup.duplicate_of, '演示批次/目录A/资料_01.txt');
+    assert.strictEqual(dup.dup_group_id, dup.sha256.slice(0, 8).toUpperCase());
+    const bad = rows.find(r => r.status === 'EXT_MISMATCH');
+    assert.ok(bad && bad.rel_path === '演示批次/目录B/表格_实为文本.xls', '纯文本伪装 .xls 应标 EXT_MISMATCH');
+    assert.deepStrictEqual(Array.from(bad.flags), ['EXT_MISMATCH']);
+    assert.ok($('sScreen').textContent.includes('重复 1') && $('sScreen').textContent.includes('预警 1'), '初筛格应显示异常数字');
+    assert.ok(!$('dupBox').classList.contains('hidden'), '重复组简表应展开');
+    assert.ok(!$('btnExportDup').classList.contains('hidden'), '重复组简表导出按钮应出现');
+    assert.ok($('genBody').innerHTML.includes('EXT_MISMATCH') === false, '明细显示中文标签而非状态码');
+    assert.ok($('genBody').innerHTML.includes('格式不符'), '明细应显示格式不符标签');
     $('btnClearGen').onclick();
   });
 

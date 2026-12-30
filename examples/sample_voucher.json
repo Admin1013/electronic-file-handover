@@ -6,9 +6,9 @@
   "from": "示例交件人（虚构）",
   "to": "示例接收人（虚构）",
   "batch": "演示批次（虚构数据）",
-  "note": "本凭证为虚构演示样例，不含任何真实资料；三段虚构文字可用于端到端核验演练",
-  "checksum": "089536313d21660df131681f9573cef24848a0e31ae470b245a3d020ff398b9d",
-  "file_count": 3,
+  "note": "本凭证为虚构演示样例，不含任何真实资料；含 1 组批内重复与 1 件改后缀预警，可用于端到端核验演练",
+  "checksum": "95daaf0ac03866fc08ce62b7670050e6c6af85762aef4f36fe6e73332079cb29",
+  "file_count": 5,
   "files": [
     {
       "rel_path": "演示批次/目录A/资料_01.txt",
@@ -31,6 +31,30 @@
       "flags": [],
       "dup_group_id": "",
       "duplicate_of": ""
+    },
+    {
+      "rel_path": "演示批次/目录B/表格_实为文本.xls",
+      "size": 25,
+      "mtime": "2026-12-28T09:00:00.000Z",
+      "sha256": "33c67ab4e70372b69e1caabbd483f7d607f52e475e8dc895ae3c86cf8188085f",
+      "flag": "",
+      "status": "EXT_MISMATCH",
+      "flags": [
+        "EXT_MISMATCH"
+      ],
+      "dup_group_id": "",
+      "duplicate_of": ""
+    },
+    {
+      "rel_path": "演示批次/目录B/资料_01_副本.txt",
+      "size": 22,
+      "mtime": "2026-12-28T09:00:00.000Z",
+      "sha256": "3e3b0aec9fef77115660d535240d8e19e88e5be956f6998315d31eafa244e40d",
+      "flag": "",
+      "status": "DUP_COPY",
+      "flags": [],
+      "dup_group_id": "3E3B0AEC",
+      "duplicate_of": "演示批次/目录A/资料_01.txt"
     },
     {
       "rel_path": "演示批次/目录B/资料_03.txt",
