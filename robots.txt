@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://admin1013.github.io/electronic-file-handover/sitemap.xml
