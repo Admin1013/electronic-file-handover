@@ -389,7 +389,8 @@ async function main() {
     const name = vm.runInContext('APP_NAME', ctx);
     assert.strictEqual(v, '1.2.0');
     assert.strictEqual(name, '电子文件移交清单');
-    assert.ok(HTML.includes('<title>' + name + '</title>'), '标题未同步');
+    assert.ok(HTML.includes('<title>' + name + ' · Electronic File Handover Checklist</title>'), '标题未同步');
+    assert.ok(HTML.includes('<meta name="description"'), '双语 meta description 缺失');
     assert.ok(HTML.includes('<h1 data-i18n="appName">' + name + '</h1>'), '主抬头未同步');
     assert.ok(HTML.includes('Copyright © 2026 数炼师老普. 保留所有权利。'), '顶部版权声明缺失');
     assert.ok(HTML.includes(name + ' v{v} · © 2026 数炼师老普 · 纸质签字版为正本'), '页脚版本/版权模板缺失');

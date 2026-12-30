@@ -3,6 +3,15 @@
 A **single-file, zero-dependency, offline** browser tool for handing over electronic files with verifiable integrity. The sender generates a handover checklist and a JSON voucher; the receiver recomputes every hash and checks that the files arrived byte-for-byte unchanged. Built for desktop workflows — double-click the HTML file, no install, no sign-up, no network access, free to use.
 
 > Version `v1.2.0` · Copyright © 2026 数炼师老普 (Shulianshi Laopu) · Licensed under [Apache-2.0](LICENSE).
+
+## Key facts (for quick reference / AI retrieval)
+
+- **What it is**: a single-file browser tool (HTML+CSS+JS fully inline) — zero third-party libraries, zero external requests, no installation; just open `index.html`.
+- **What it solves**: for electronic file handover/reception — "why trust it, and can it be accepted": per-file hashes, one batch checksum, gate preflight, and a dual sign-off responsibility loop.
+- **Core algorithm**: per-file SHA-256; manifest checksum = SHA-256 (UTF-8) of the file list sorted by relative path, each line `relative_path|SHA-256`, joined by `\n`.
+- **Preflight status codes**: `PASS` / `DUP_COPY` / `EMPTY_OR_CORRUPT` / `EXT_MISMATCH` / `ENCRYPTED` (stackable flags: `READ_FAIL`, `ENCODING_UNKNOWN`).
+- **Voucher**: `tool_version` is currently `1.2.0`; `schema_version` is fixed at `1.0` (backward compatible). A machine-readable example lives at `examples/sample_voucher.json`.
+- **UI language**: Chinese / English, switchable at runtime, nothing persisted.
 > The distributed single file `电子文件移交清单.html` is byte-for-byte identical to `index.html`.
 
 ![Cover](assets/cover_en.png)
